@@ -34,6 +34,7 @@ is not loosened.
 | `run.sh: X is missing, the session was NOT tested`, `the scenes in tests/session were NOT played` | `make check` passes all the same, but the scenes were left out (`make session` alone fails). Install X or play them on the build machine |
 | `FILE: nobody reads "…"` (`theme`, with `HALE_TREE=`) | no program in that image knows the setting: it has another name now, or is misspelt |
 | `FILE has N lines, 500 are allowed` (`desktop`, `theme`) | divide the file by what its parts do |
+| `colours written by hand: …` (`desktop`) | take the colour from `Look.qml`. If it is not there: [a new name](repositories.md#colours-sizes-durations) in `brand` |
 | `data/memo.json is not data/setup.json of ../memo-package any more` (`installer`) | the choices about Memo were changed there: `make choices`, look at the difference, commit it |
 | `center`, `apps` or `installer` do not see a change in `ui` | their `Cargo.lock` names one commit of `ui`: push `ui`, then `cargo update -p hale-ui` there |
 | ``Memo is not there, run `make build` first`` (`memo-package`) | do that. No other Memo may run on the machine |
