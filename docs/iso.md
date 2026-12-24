@@ -1,45 +1,282 @@
 # The installation medium (ISO)
 
-## Usually none is needed
+A small system on a USB stick that puts Hale on a disk. It is needed once per computer; everything after that comes as an update:
+[releases.md](releases.md).
 
-A medium does not get old. While installing, `hale-install newest` asks the registry for a newer signed system. With internet, a medium that is a
-year old installs today's Hale with today's Memo, settings and the newest apps from Flathub. Without internet the large medium installs what it carries.
+## In short
 
-Make a new one **only** when
+* **A new medium is almost never needed.** With internet even a medium that is a year old installs today's Hale, with today's Memo,
+  programs, settings and apps. For all of these a tag is enough.
+* Old media stay in use and cannot be repaired. So the image has to go on fitting them:
+  [What must not change in the image](#what-must-not-change-in-the-image).
+* Making one takes a machine with much memory, some commands, and tests in a virtual machine: [Making one](#making-one). Giving it to people
+  needs the owner's word.
 
-* `installer` or `iso` changed in a way people need, such as a fault in the installer or hardware on which the medium does not start,
-* the medium would no longer start or trust the newest system: a new signing key, another address, an expired boot signature,
-* the owner asks for one.
+## Where this stands (24 December 2026)
 
-A new Memo, app, colour, setting or package is **not** a reason: that is a tag.
+* **Nobody can download a medium yet.** The website shows *Read how to install* in place of a button, because `Download` in its `release.go`
+  is empty. `Size` and `Sum` there belong to a large medium that was made on that day.
+* The place for downloads is a storage of the owner. Its public address of the kind `*.r2.dev` is blocked by internet providers in Turkey,
+  so the download needs an address on a domain of its own. **Which one is not decided.** Ask the owner; do not take one yourself.
+* The media of 0.2 were made without the part `memo-package-medium`. On them nobody can sign in to a subscription for Memo during the
+  installation, only after the first login. The command [below](#4-the-medium) has the part.
+* Media are made by hand. No workflow on `main` does it, and no test tries an old medium with a new image by itself. Both are being tried on
+  the branches `try` of `image` and `tooling`.
+
+## When a new one is needed
+
+| What changed | New medium? | Why |
+|---|---|---|
+| Memo, a program, a colour, a setting, a package, a service, the kernel | no | it is in the image, and that comes from the registry |
+| a new version of an app such as Firefox | no | the installer fetches apps from Flathub |
+| pages and texts of the installer, the offered apps, the choices for Memo | rarely | built into the medium; it can wait for the next one |
+| a fault in `installer` or `iso` that makes installations fail | yes | a medium that is out cannot be repaired |
+| computers on which it does not start, or finds no disk or network | yes | its kernel, drivers and firmware do not change any more |
+| Secure Boot no longer accepts its boot loader | yes | shim and GRUB are on the medium |
+| the signing key, the registry's address, or another point listed below | yes, but avoid it | old media cannot install the new system |
+| the large one is old, and somebody installs without internet | no | that person gets the newest system with the first update |
+
+And when the owner asks for one. If you are not sure: take the oldest medium that people have, install from it with internet, and see:
+[Try it](#5-try-it).
 
 ## Two kinds
 
-| | carries the system | needs internet |
+| | `hale.iso`, small | `hale-full.iso`, large |
 |---|---|---|
-| `hale.iso` | no | yes |
-| `hale-full.iso` | yes | no, but takes the newest if there is one |
+| Size | about 0.4 GB, at most 450 MiB | about 2 GB, at most 2400 MiB |
+| Carries the system | no | yes, in the folder `/images/hale` |
+| Internet | needed, about 1.5 GB | not needed; with it the newest system is taken |
 
-The large one is what people download.
+Everything else on them is the same. Both start from USB and CD, with UEFI, Secure Boot and an old BIOS. The large one is meant for people.
 
-## How it is made
+## What an old medium does
 
-On a thrown-away Ubuntu 24.04 machine as root, such as Google Colab with much memory. Not on the owner's computer, and not on GitHub so far.
+1. It starts its own small system, with its own kernel, and shows the pages of the installer that was built into it.
+2. With internet the large one asks the registry while the person answers the pages (`hale-install newest`, at most 20 seconds). It compares
+   the digest and the time of `ghcr.io/hale-linux/hale:45` with the image it carries. A newer one is installed, and its own is the spare if
+   the download fails. The summary says which one it is: *The newer version from the internet* or *The version on this stick*. The small one
+   has no image and always takes the one from the registry.
+3. It checks the signature with the key that is on the medium, before anything is written to the disk.
+4. It makes the partitions, lets `bootc install` write the image, adds the boot arguments and the person's answers, and calls some programs
+   *of the new system*.
+5. At the first start the **new** system reads what the **old** medium has left.
 
-1. Publish the system first; the medium should carry what is published.
-2. Prepare the machine, build all parts and the image, as in [building](https://github.com/Hale-Linux/hale/blob/main/docs/building.md).
-3. Make and check it:
+| As old as the medium | As new as today, with internet |
+|---|---|
+| kernel, drivers and firmware while installing | the system with its kernel, Hale's programs, Memo, the settings |
+| the pages, the list of apps, the choices for Memo | the apps themselves, from Flathub |
+| the partitions, the boot arguments, the key | the engine for models on the computer |
 
-       bash tooling/colab/build-iso.sh --full boot installer tooling
-       bash iso/tests/iso.sh /content/out/hale.iso
-       bash iso/tests/iso.sh /content/out/hale-full.iso
+Without internet the large one installs what it carries, and so does a medium without `/usr/share/pki/containers/hale.pub` (those from
+before 0.2). That is no error: the first update brings the rest.
 
-4. Raise `VERSION` in `iso/rootfs/usr/lib/os-release` to the number of the Hale it carries before building.
-5. Install from it in a virtual machine: once with internet, once with `-offline`. Start the result and run `check-system.sh`.
-6. `sha256sum`, and name the file `hale-VERSION.iso`.
-7. **With the owner's word:** upload it to the project's storage, then set `Version`, `Download`, `Size` and `Sum` in `release.go` of the website. Compare
-   the sum of the file downloaded from the public address before telling anybody.
-8. End the Colab machine.
+## What must not change in the image
 
-ISO files are never put into a git repository or a GitHub release. The keys of the storage are with the owner; they never go into a file that is
-committed, a log or the build machine.
+Whoever changes one of these in `core`, `image`, `boot` or `memo-package` has to think of the media that are out there. The interface is in
+chapters 5 and 6 of [CONTRACTS.md](https://github.com/Hale-Linux/core/blob/main/CONTRACTS.md). The rule for all of them: **formats only
+grow.** New fields may come. Old ones keep their name, their type and their meaning, and where one is missing the first start has a sensible
+answer.
+
+* **The address `ghcr.io/hale-linux/hale` and the tag `45`** are built into every installer. They stay for good, also with another Fedora.
+* **The signing key, and the place of the signature.** An old medium refuses an image that is signed in another way:
+  [the signature](releases.md#the-signature).
+* **The time in the image** (`created`). An image without it, or with an older one, is not taken as newer.
+* **`/etc/hale/firstboot.json`**, which the medium writes and `hale-firstboot` reads (`core/internal/firstboot/plan.go`). Unknown fields are
+  ignored. A missing or useless value is replaced: `look` by `night`, the host name by `hale`. But if a field has another *type*, or the
+  name or the password hash cannot be used, **no account is made**, and the screen says "Install Hale again". So never turn a word into a
+  list. Another number in `version` is only noted and helps nobody.
+* **`/usr/lib/memo/setup`**: the modes (`free`, `key`, `subscription`, `local`, `agents`, `later`) and the ids in `setup.json`. When one is
+  gone, the installation goes on, but Memo is not set up.
+* **Programs that the medium calls in the new system**: `/usr/libexec/hale/hale-boot-menu prepare DIR LOCALE`,
+  `/usr/libexec/hale/hale-memo-update --root DIR`, `/usr/lib/memo/setup engine --data DIR`. They keep their names and arguments. A failure
+  is only written to the log.
+* **The form of the image.** The medium unpacks it with the `skopeo`, `ostree` and `bootc` of the day it was made, and its own
+  `/usr/lib/ostree/prepare-root.conf` says how the root is put together (composefs). Layers with another compression than zstd, or something
+  that only a newer `bootc` understands, can be too much for it. After such a change try the oldest medium.
+* **The files for starting**: `bootupd`, `EFI/fedora/` with `shimx64.efi`, `grubx64.efi` and `grub.cfg`, `/boot/grub2/grub.cfg`, the entries
+  in `/boot/loader/entries`. The installer checks them at the end, and **the installation fails** when one is missing. Leave them to Fedora
+  and bootc.
+* **The boot arguments**: the initramfs has to understand `rootflags=`, `rd.luks.name=…=hale-root`, `rd.luks.options=`,
+  `rd.vconsole.keymap=` and `rd.locale.LANG=`. Otherwise an encrypted disk does not open, or its password is typed with the wrong keyboard.
+* **The places into which the medium writes**: `/etc/hale/firstboot.json`, networks in `/etc/NetworkManager/system-connections`,
+  `/etc/fstab`, `/var/home`, `/boot/grub2/custom.cfg`. The new system has to go on reading them, and `hale-firstboot.service` has to go on
+  starting when its file is there.
+* **The size.** The medium takes a disk or a free place from 30 GB on, makes a `/boot` of 2 GiB in it, and counts on 12 GB for two versions
+  of the system. `image/tests/image.sh` keeps the initramfs below 75 MB.
+
+The other direction counts too: a **new** medium may install an **old** image, for example the one it carries, a year later. So the
+installer needs an answer for a program that only a newer image has.
+
+## Making one
+
+The steps make both kinds. Steps 1 to 4 run as root in the terminal of the build machine.
+
+### Before
+
+* The owner has asked for it, and the Hale that it shall carry is published.
+* `installer` and `iso` are finished on `main` and pushed, with `make check` in `installer`. Three things in `installer` do not come by
+  themselves; commit and push what they change:
+
+      cargo update -p hale-ui                                                 # the toolkit as it is now
+      diff ../memo-package/data/setup.json data/memo.json                     # the choices for Memo are a copy: is each difference wanted?
+      cargo test -- --ignored flathub                                         # are the offered apps still on Flathub?
+
+* The number of the medium is raised by hand in `iso/rootfs/usr/lib/os-release`, on `main`: `VERSION="0.2.2 (Kurulum)"` and
+  `PRETTY_NAME="Hale 0.2.2"`. It is the number of the Hale that the large one carries.
+
+### 1. A machine and the sources
+
+Ubuntu 24.04, root, thrown away afterwards: a Google Colab machine with 8 cores and 50 GB of memory; less was not tried for whole images. It
+comes from the owner's account, so ask for it. Never do this on the owner's computer: the scripts use fixed paths below `/content` and
+install packages.
+
+    mkdir -p /content/src && cd /content
+    git clone https://github.com/Hale-Linux/image line
+    bash line/release/fetch.sh line/release/versions.txt /content/src          # all that the published Hale is made of
+    for name in iso installer; do git clone https://github.com/Hale-Linux/$name /content/src/$name; done
+
+`ls /content/src` then shows 17 folders. When `fetch.sh` stops, its last line says at which repository or patch.
+
+### 2. Compilers and parts
+
+    cd /content/src
+    bash tooling/colab/setup.sh                                                # ends with "ready: skopeo …"
+    bash tooling/colab/toolchains.sh                                           # ends with "ready: go1…, rustc …, clang …"
+    MEMO_SRC=/content/src/memo bash tooling/colab/parts.sh brand boot installer tooling memo-package
+
+It prints one line per part with its size. `NAME FAILED:` comes with the end of `/content/jobs/part-NAME.log`. Of `memo-package` the medium
+gets only what signing in needs; `parts.sh` puts that into `/content/parts/memo-package-medium`.
+
+### 3. The system for the large one
+
+**The published image**, as it is in the registry:
+
+    skopeo copy --preserve-digests docker://ghcr.io/hale-linux/hale:45 oci:/content/out/oci:hale
+    jq -r '.manifests[0].digest' /content/out/oci/index.json                   # the one that Sign and publish printed for this Hale
+
+The large medium then carries exactly what computers get, and it finds nothing newer until the next release. The media that exist were made
+differently, on the machine that had built the image, so test the first one of this kind with care.
+
+**Or an image that you build**, only when you also publish this very image by hand:
+[releases.md](releases.md#publish-an-image-that-was-built-elsewhere). Built again from the same sources, an image has another digest and a
+later date than the published one. Whoever installs from such a medium is offered the published one in Hale Center as "a new version",
+although it is older.
+
+    number=0.2.2                                                               # the Hale it becomes
+    sed -i -e "s/^VERSION=.*/VERSION=\"$number\"/" -e "s/^PRETTY_NAME=.*/PRETTY_NAME=\"Hale $number\"/" image/rootfs/usr/lib/os-release
+    MEMO_SRC=/content/src/memo bash tooling/colab/parts.sh core desktop ui theme terminal center guard design apps
+    bash tooling/colab/build-image.sh                                          # near the end: "image sha256:…  layers …"
+
+The result is `/content/out/oci`. A `FAIL` comes from `image/tests/image.sh` and names the reason; the logs are `packages.log` and
+`initramfs.log` in `/content/jobs`.
+
+### 4. The medium
+
+    bash tooling/colab/build-iso.sh --full boot installer tooling memo-package-medium
+    ls /content/ram/live/usr/lib/memo/setup /content/ram/live/usr/share/pki/containers/hale.pub      # sign-in and key are there
+    bash iso/tests/iso.sh /content/out/hale.iso
+    bash iso/tests/iso.sh /content/out/hale-full.iso                           # both have to end with "all checks passed"
+
+Without `--full` only the small one is made, and step 3 is not needed. `iso.sh` looks for the key but not for the sign-in; that is what the
+second line is for. The commands in [building](https://github.com/Hale-Linux/hale/blob/main/docs/building.md) leave out
+`memo-package-medium`.
+
+| What you see | Way out |
+|---|---|
+| `no such part: NAME` | `parts.sh NAME` first; `memo-package-medium` comes from `parts.sh memo-package` |
+| `the part brand with its pictures is missing` | `parts.sh brand` |
+| `/content/ram/base is incomplete, remove it first` | an earlier try was cut off: `rm -rf /content/ram/base`, run it again |
+| it stops while installing packages or at the settings | read the end of `/content/jobs/live-packages.log` or `live-system.log` |
+| `FAIL  size is at most …` | a package brought much along, see `/content/ram/live/usr/share/hale-packages.txt`; then `iso/prune.txt` |
+
+Give the large one its name and a sum without a path, and take the files off the machine, which deletes everything when it ends:
+
+    cd /content/out && mv hale-full.iso hale-0.2.2.iso && sha256sum hale-0.2.2.iso | tee hale-0.2.2.iso.sha256
+
+### 5. Try it
+
+On a computer with KVM, QEMU, Go, `jq`, Python and OVMF, with 4 GB of free memory and no other test machine running. `hale-vm` looks for
+`OVMF_CODE.4m.fd` and `OVMF_VARS.4m.fd` in `/usr/share/edk2-ovmf/x64/`; where a distribution keeps them elsewhere, make links there (Ubuntu
+has them as `OVMF_CODE_4M.fd` and `OVMF_VARS_4M.fd` in `/usr/share/OVMF`). The repositories lie side by side.
+
+    make -C tooling build && mkdir -p ~/.cache/hale/iso ~/.cache/hale/vm       # both folders have to exist
+    cp hale-0.2.2.iso ~/.cache/hale/iso/hale-full.iso && cp hale.iso ~/.cache/hale/iso/
+
+`plan.json` holds the answers of a person. `/dev/vda` is the disk of the virtual machine:
+
+    {"version": 1, "language": "en", "locale": "en_US.UTF-8", "timezone": "Europe/Istanbul",
+     "keyboard": {"layout": "us", "variant": ""}, "hostname": "hale", "look": "day", "apps": [],
+     "disk": {"mode": "erase", "path": "/dev/vda", "start": 0, "size": 0, "encrypt": false, "passphrase": ""},
+     "user": {"name": "test", "full_name": "Test", "password": "hale1234", "autologin": false, "picture": ""},
+     "memo": {"mode": "later", "provider": "", "api_key": "", "model": ""},
+     "image": {"source": "docker://ghcr.io/hale-linux/hale:45", "target": "ghcr.io/hale-linux/hale:45", "insecure": false}}
+
+| Try | How; each time with a new disk |
+|---|---|
+| the large one without internet | `bash tooling/vm/test-install.sh -i ~/.cache/hale/iso/hale-full.iso plan.json -offline` |
+| the small one, which installs the published system | `bash tooling/vm/test-install.sh plan.json` |
+| an old BIOS | `-bios` at the end of the first command |
+| Secure Boot | `-secureboot` there; it needs a file once, and `hale-vm` says how to make it |
+| an encrypted disk | in the plan `"encrypt": true` and a `"passphrase"` of at least 8 characters |
+| the image of a [trial run](releases.md#a-trial-with-the-tag-test) | the small one; in the plan `:test` in place of `:45` in `source` |
+
+The script starts the medium, installs, starts the disk alone, and ends with `started; an encrypted disk now waits for its passphrase`.
+Without `-n NAME` the machine is called `install`; take a name of your own if somebody else tests here too. It goes on running for the
+checks, which are written for bash:
+
+    vm="tooling/build/hale-vm -n install"; sleep 60; $vm shot login.png        # look at it: is the login screen there? If not, wait
+    $vm type hale1234 && $vm key enter && sleep 40 && $vm shot desktop.png
+    $vm sh "echo $(gzip -9 < tooling/vm/check-system.sh | base64 -w0) | base64 -d | gunzip > /run/check"
+    $vm sh -t 90 'bash /run/check test; grep ^VERSION= /etc/os-release'        # has to say "all checks passed"
+    $vm stop 20
+
+**With the large medium `test-install.sh` always installs the system of the medium**, also with internet. Whether it takes a newer one is
+seen only on the pages. This is the most important property of a medium, and it shows only when the medium is older than the published Hale.
+So keep the media, and try the oldest one that people have as well:
+
+    tooling/build/hale-vm -n pages start -mem 3072 -disk "$HOME/.cache/hale/vm/pages.qcow2:40G" -iso OLD.iso -disk-first
+    tooling/build/hale-vm -n pages shot page.png                               # then key enter, key tab, type TEXT … page by page
+
+On the summary the row *System* has to say *The newer version from the internet*. `hold enter 2300` begins the installation, and
+`hale status` in a terminal of the installed system shows the number. Go through the pages of the new medium the same way, once in Turkish
+and once in English.
+
+Report what was not tried. A virtual machine has no Wi-Fi, no real graphics card, and none of the odd firmware of real computers.
+
+### 6. Give it to people
+
+Only with the owner's word, and by the owner where keys are needed.
+
+1. The owner uploads the file to the storage. Its keys never go into a file that is committed, a log or the build machine. A medium never
+   goes into a git repository or a GitHub release.
+2. Fetch it from the public address and compare the sum, before anybody is told:
+   `curl -fL -o check.iso https://ADDRESS/hale-0.2.2.iso && sha256sum check.iso`
+3. The website: `release.go` in the repository `hale-linux.github.io`. All pages take it from there.
+
+       Version:  "0.2",                                        // as people see it; Stage stays "beta" until the owner says otherwise
+       Download: "https://ADDRESS/hale-0.2.2.iso",             // the button Download Hale appears as soon as this is not empty
+       Size:     words{"1,97 GB", "1.97 GB"},                  // Turkish and English; a GB is 1,000,000,000 bytes
+       Sum:      "64 hexadecimal digits",
+
+   `go test . && go run .` with the repository `hale` beside it, and look at `build/` in a browser. **A push to `main` is public within a
+   minute.**
+4. `docs/install.md` and `tr/docs/install.md` in `hale` name the sizes; correct them if they changed. Say in [HANDOFF.md](../HANDOFF.md)
+   which medium is out.
+5. Tag `iso` and `installer` at the commits that were used, so that this medium can be made again. These tags start nothing.
+
+Leave the file of the medium before in its place for a while: people are downloading it. How long, and where old media are kept for tests,
+is not decided.
+
+### 7. Clean up
+
+* End the Colab machine: *Runtime*, *Disconnect and delete runtime*. It uses up the owner's computing time as long as it runs. See that it
+  is gone.
+* Stop the test machines that you started, and delete their disks and folders: `~/.cache/hale/vm/install*` and `~/.cache/hale/vm/pages*`.
+  Leave those of others alone; the machine `try` belongs to the owner.
+
+## Installing without the pages
+
+The medium can work through a plan by itself, for tests and for many computers: `hale.auto=PLAN` as a boot argument, where `PLAN` is a path
+or an address, and `hale.auto.end=restart` or `poweroff`. The format is that of `plan.json`; without `image` the one of the medium is taken.
+More in the README of [installer](https://github.com/Hale-Linux/installer). Such a plan holds a password: never commit one with a real
+password.
