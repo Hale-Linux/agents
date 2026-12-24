@@ -15,11 +15,12 @@ owner has asked for a release.
 
 A commit without a tag reaches nobody. A new ISO is not needed.
 
-## Where this stands (24 December 2026)
+## Where this stands
 
-**No Hale has come out of the line yet.** 0.2 and 0.2.1 were published [by hand](#publish-an-image-that-was-built-elsewhere). The only full
-run so far, with the tag `test`, built everything and then failed in *Start it*, although the system had started. More than an hour after
-the workflow came to `main`, GitHub's clock had not started a single run. Known faults, all in `image`:
+24 December 2026: **no Hale has come out of the line yet.** 0.2 and 0.2.1 were published
+[by hand](#publish-an-image-that-was-built-elsewhere). The only full run so far, with the tag `test`, built everything and then failed in
+*Start it*, although the system had started. And two hours after the workflow came to `main`, GitHub's clock had not started a single run.
+Known faults on `main`, all in `image`:
 
 * **`release/start.sh`: every release stops here.** Its report and the login prompt share one serial line, and the prompt hangs up whoever
   writes there. *Start it* then says `the system did not start` about a good system.
@@ -32,10 +33,9 @@ the workflow came to `main`, GitHub's clock had not started a single run. Known 
 * `release.yml`, job `failed`: the issue says "Nothing reached the installed computers" also when only *Write it down* failed. Then the
   image is out.
 
-The branches `try` of `image` and `tooling` hold repairs of the first two and more: a trial that builds the `main` branches in place of the
-tags, compilers of a fixed version, smaller updates, and a workflow that installs and updates Hale in a virtual machine. This page describes
-`main`. Before the first real release: repair these faults, let a run with [`test`](#a-trial-with-the-tag-test) go through, and see that the
-clock starts runs. Whoever repairs a point deletes it here, and this chapter when all are gone.
+The repairs, and much that is new, are on the branches `try` of `image` and `tooling`: [HANDOFF.md](../HANDOFF.md#open), point 1. **This page
+describes `main`.** Before the first real release the repairs have to be there, a run with [`test`](#a-trial-with-the-tag-test) has to go
+through, and the clock has to start runs. Whoever brings a repair to `main` deletes the point here, and this chapter when all are gone.
 
 ## Two kinds of numbers
 
@@ -87,8 +87,8 @@ repository that is not in it is not looked at; today these are `installer`, `iso
 1. The owner has asked for this release. If you may not push to the repository, prepare everything and let the owner push the tag.
 2. The change is on `main` and pushed: `git status -sb` shows only `## main...origin/main`. Never tag `wip`.
 3. `make check` passed on this very commit. **The line does not do it for you.** `image` has no Makefile: `bash tests/release.sh` there.
-4. It was tested as [testing.md](testing.md) asks. What people see was looked at, and a change to services, `/etc` or the start was tried as
-   an *update*.
+4. It was tested as [testing.md](testing.md#which-test-for-which-change) asks. What people see was looked at, and a change to services,
+   `/etc` or the start was tried as an *update*.
 5. What it needs in other repositories is pushed too, and gets its tag as well: [repositories.md](repositories.md#what-depends-on-what).
 6. The subjects since the last tag read well, they become the notes:
    `git log --no-merges --format='* %s' "$(git describe --tags --abbrev=0)"..`
@@ -106,7 +106,7 @@ repository that is not in it is not looked at; today these are `installer`, `iso
 * **Only `vN.N.N` counts.** `v0.2`, `0.2.2`, `v0.2.2-test` and `v0.2.2-rc1` are ignored, and so is a tag lower than the last one.
 * **Never move or reuse a tag that was pushed.** The line compares names, so a moved tag is ignored. A change needs the next number.
 * **The first tag of a repository** can be any `vN.N.N`. It counts only when the repository has a line in `versions.txt`: `name - COMMIT`,
-  with all 40 digits. How a repository is added: [changes.md](changes.md).
+  with all 40 digits. How a repository is added: [changes.md](changes.md#add-a-repository-to-hale).
 * **Several repositories for one change:** first push all commits, then all tags in one go, first those on which the others depend. The line
   takes all that it finds in one look. If it comes in between, the rest becomes a Hale of its own, an hour later. So the new state of each
   repository has to work with the published state of the others: the side that understands both comes first.
@@ -147,7 +147,8 @@ The times are those of 24 December 2026; count on 45 minutes for a run.
 
 **What counts from where.** From `main` of `image`, at once and without a tag: the workflows, `release/`, `signing/`, and a `VERSION` that
 was raised. From the newest *tag*: everything else in `image` (packages, `rootfs`, `build`, `tests/image.sh`) and all other repositories,
-also `tooling/colab`. So a repair of a build script needs a tag in `tooling`, and this tag is a release too.
+also `tooling/colab`. So a repair of a build script needs a tag in `tooling`, and this tag is a release too. (*Publish* is different: it
+takes the scripts of `tooling` from `main`.)
 
 **What the line does not do.** It does not run `make check` of the repositories, except for Memo's package. It does not ask whether a tag
 lies on `main`. It tries a new installation, never an *update*. It insists on three services only; others that did not start are printed in
@@ -155,17 +156,14 @@ the log as `HALE failed: …` and stop nothing. Read that line.
 
 ## On a computer
 
-1. `hale-update.timer` looks 5 to 15 minutes after the start, then about every hour. Not at a bad moment: no internet, a connection paid by
-   use, on battery with less than half left, or `"updates": "off"` in `/etc/hale/policy.json`. `journalctl -u hale-update -b` then says
-   `not now: …`.
-2. If the registry has a newer image with Hale's signature, `haled` downloads the layers that changed, with low priority, and puts them
-   beside the running system. **Nobody is asked**: a timer of the system does it, and it can be taken back. As packages and compilers are
-   taken fresh for every release, this is more than the program that changed.
-3. The person gets one notification: *The system update is ready. Version 0.2.2 starts with the next restart.* No restart is forced.
-4. After the next restart it runs. The version before stays, for going back.
+Each computer looks 5 to 15 minutes after its start and then about every hour. It downloads the layers that changed, with low priority, and
+puts the new version beside the running one. **Nobody is asked.** The person gets one notification, *The system update is ready. Version
+0.2.2 starts with the next restart.* No restart is forced, and the version before stays, for going back. What can hold it up, and what
+happens in which order: [system.md](system.md#how-an-update-happens). As packages and compilers are taken fresh for every release, the
+download is more than the program that changed.
 
-Not waiting for the hour: Hale Center, *Updates*, *Look for an update*, then *Download*. Now a person asks, so the approval screen comes; in
-the usual mode one holds Enter there. Then *Restart*. In a terminal: `hale status`, `hale update`.
+To have it at once: Hale Center, *Updates*, *Look for an update*, then *Download*. Now a person asks, so the approval screen comes; in the
+usual mode one holds Enter there. Then *Restart*. In a terminal: `hale status`, `hale update`.
 
 From the push of the tag to an update that is ready: up to 15 minutes for the clock, 45 for the run, up to 70 for the computer.
 
@@ -197,17 +195,7 @@ Before *Sign and publish* nothing has changed for anybody, and the number is fre
 (1a2b3c4d5e6f)* opens in `image`; with `test` there is none. The word in brackets stands for this exact list of tags: while the issue is
 open, the line does not try the list again.
 
-| Failed step | Usual cause | Way out |
-|---|---|---|
-| *Fetch the sources*: `The new Memo does not fit: …` | Hale's patches and the new Memo | [a new Memo](#3-a-new-memo) |
-| *Fetch the sources*: exit code 141 | the fault in `notes.sh`, see above | repair it on `main`, close the issue |
-| *Compilers*, or any other word in *Fetch the sources* | a download from outside | close the issue |
-| *Parts*: `NAME FAILED:` | that repository; see `part-NAME.log` | repair it there, new tag |
-| *Test Memo* | a patch, or something new in Memo | `memo-package`, new tag |
-| *Image* | Fedora renamed or dropped a package (`packages.log`), or a `FAIL` of `tests/image.sh` | the repository it names, new tag |
-| *Start it* | see `start.log` | where the cause is, new tag; `start.sh` itself: on `main`, close the issue |
-| *Sign and publish* | the registry, or something that the script misses | does the log say `published sha256:…`? Repeat the job |
-| *Write it down* | `versions.txt` was changed meanwhile, or the release exists | **the image is out**; repeat the job, or do it by hand |
+Which step failed, what its words mean, and where the repair belongs: [troubles.md](troubles.md#a-failed-release-run).
 
 Three ways to go on:
 
@@ -242,11 +230,11 @@ there is no release, and no issue after a failure. `anyway=true` builds although
 
 It takes the newest **tags**, not commits. It is good for trying the workflow, `release/` and today's packages of Fedora. It is **not** a
 way to try a tag first: a tag that you push for it also goes to `45` with the next look. Commits without a tag are tried on a Colab machine:
-[testing.md](testing.md). To use the result, install a virtual machine from it: [iso.md](iso.md#5-try-it).
+[testing.md](testing.md#4-the-image). To use the result, let a test machine take it as an update: [way A](testing.md#example-an-update).
 
 ## By hand
 
-With the tag `45` both ways reach every computer. Each time the owner has to say yes.
+**Both workflows take the tag `45` when none is given, and that reaches every computer.** Each time the owner has to say yes.
 
 ### Start the line now
 
@@ -298,10 +286,13 @@ Only when GitHub cannot build and the release cannot wait. 0.2 and 0.2.1 came ou
 ## A bad version is out
 
 1. **Tell the owner at once**: the number, what breaks, and for whom.
-2. Whoever has it can go back: Hale Center, *Updates*, *Go back to it* beside the previous version, then a restart. If Hale does not start:
-   Esc or F8 in the first second after switching on, *Previous version*; after a start that did not reach the login screen this menu comes
-   by itself. Programs go back, files and settings stay. The computer does not take the same version again by itself, but it does take the
-   next one.
+2. Whoever has it can go back: Hale Center, *Updates*, *Go back to it* beside the previous version, then a restart. Programs go back, files
+   and settings stay. The computer does not take the bad version again by itself, but it does take the next one.
+
+   If Hale does not start: Esc or F8 in the first second after switching on, then *Previous version*. **That counts for one start only, and
+   while the older version runs in this way no update comes by itself, not even the repaired one.** So tell people the second step as well:
+   `sudo bootc rollback` in the terminal, or `hale update` once the repaired version is out. Step by step:
+   [troubles.md](troubles.md#a-computer-that-does-not-start).
 3. Repair forward: `git revert` the commit, `make check`, next tag. Do not wait for the clock: [start the line now](#start-the-line-now).
 4. Until that is out, more computers take the bad one every hour. The owner can put the version before back into the registry, where its
    signature still is. Computers that have the bad one do not go back by that, because an older image is never taken by itself, but the
@@ -309,8 +300,9 @@ Only when GitHub cannot build and the release cannot wait. 0.2 and 0.2.1 came ou
 
        skopeo copy --preserve-digests docker://ghcr.io/hale-linux/hale@sha256:OLD docker://ghcr.io/hale-linux/hale:45
 
-   `OLD` stands in the log of its *Sign and publish*. It needs a token that may write packages of the organisation. Hale Center then offers
-   the older image as "a new version" to people with the bad one; only the approval screen says that it is older, and asks for the password.
+   `OLD` is in the log of the run that published it: `gh run view RUN -R Hale-Linux/image --log | grep 'published sha256'`. It needs a token
+   that may write packages of the organisation. Hale Center then offers the older image as "a new version" to people with the bad one; only
+   the approval screen says that it is older, and asks for the password.
 5. Leave the release and its number in place. Say in its notes what was wrong.
 
 The worst case is a version that can no longer update itself. Then step 2 is all that is left, and every person has to do it. That is why
@@ -331,6 +323,8 @@ never be updated again; if it leaks, somebody else can update them. In both case
 The repositories lie side by side in one folder, and the examples start in it. The numbers stand for the next free ones.
 
 ### 1. A repair in one program
+
+A new version of an app of Hale is made in the same way: `center` for Hale Center, `apps` for the small ones.
 
     cd core && git switch main && git pull --ff-only
     # find the cause, write a test that fails, repair it
@@ -364,17 +358,8 @@ tag for now: people get it with the next medium, and this alone is no reason to 
 ### 3. A new Memo
 
 The owner sets the tag in Memo's repository, for example `v5.4.0`. **When Hale's patches fit, that is all**: the next look takes it, and
-*Test Memo* tries it. To see whether they fit, without building anything:
-
-    git clone https://github.com/Hale-Linux/image && cd image
-    release/newest.sh release/versions.txt /tmp/next                      # prints "memo v5.3.0 v5.4.0 …" when the tag is there
-    grep -E '^memo(-package)? ' /tmp/next > /tmp/memo.txt                 # before the tag: write "memo v5.4.0 COMMIT" into it by hand
-    release/fetch.sh /tmp/memo.txt "$(mktemp -d)"; echo $?                # 0: they fit. 3: "does not fit: …" names the patch
-
-When they do not fit, there are two cases. If other tags are new as well, Hale is published with the Memo of before, and an issue *The
-newest Memo is not in Hale 0.2.2* names the patch. If Memo alone is new, the run fails. Either way the patches have to be adapted:
-[memo.md](memo.md) says how. Check with the commands above that they fit the *tag*, because `make newer-memo` goes to the newest commit of
-Memo's `main`. Then:
+*Test Memo* tries it. What the line does when they do not fit, and how to see it beforehand: [memo.md](memo.md#a-new-memo). Then the patches
+have to be adapted: [how](memo.md#fit-the-patches-to-a-new-memo). At the end:
 
     git -C memo-package add patches && git -C memo-package commit -m "Adapt the changes to Memo 5.4.0"
     git -C memo-package push origin main

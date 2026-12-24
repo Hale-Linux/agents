@@ -19,7 +19,7 @@ fails: [troubles.md](troubles.md).
 | `ui`: login, approval, password window | `make vm-login`, `vm-approve`, `vm-whole`, `vm-core` (3); then log in, approve and refuse on a test machine |
 | `core`: an action or a right | tests for allowed, refused, wrong arguments and undo; `make vm-core` in `ui`; the action itself on a test machine |
 | `core`: update, going back, first start, restore points | an installation (5) and an update (6), going back included |
-| `core`: what the desktop is told | `hale-session --demo`; the real Memo with a [pretended model](#without-an-assistant-and-with-a-pretended-one) |
+| `core`: what the desktop is told | `hale-session --demo`; the real Memo with a [pretended model](memo.md#test-memo-without-an-account) |
 | `center` | the [example below](#example-one-program) |
 | `apps` | pictures; for Backup and Free Up Space also `HALE_APPS_MOUNT=1 make check`, as root on a machine that is thrown away |
 | `design` | its scenes on a real Plasma; an update (6): `hale-design refresh` runs at the next login |
@@ -28,11 +28,11 @@ fails: [troubles.md](troubles.md).
 | `guard` | `make vm` (3); a test machine on which Memo is set up |
 | `memo-package`, a patch, a new Memo | `make build check` there; the image (4); on a test machine: open Memo, ask, approve something |
 | `image`: packages, services, SELinux, settings | the image (4), an installation (5) **and** an update (6): services and `/etc` behave differently in the two |
-| `image/release`, workflows | `bash tests/release.sh` in `image`; a run with the tag `test` |
+| `image/release`, workflows | `bash tests/release.sh` in `image`; a run with the tag `test` (4) |
 | `tooling` | `make check`; `bash -n vm/*.sh`, which the check does not do; then use the script you changed |
 | `installer` | pictures; `play.py` (3); then a **new medium** ([iso.md](iso.md)), because only that brings a changed installer, and an installation (5) |
 | `iso` | a new medium, `bash iso/tests/iso.sh FILE.iso`, an installation with `-offline`, with `-bios` and with `-secureboot` |
-| the website, documents in `hale` | `go test ./...` in the website's repository, with `hale` beside it: it finds broken links in both languages |
+| the website, documents in `hale` | `go test .` in the website's repository, with `hale` beside it: it finds broken links in both languages |
 
 ## The levels
 
@@ -47,7 +47,8 @@ fails: [troubles.md](troubles.md).
 | 7. The installed system | `tooling/vm/check-system.sh` inside | a root shell in it | whether it looks right |
 
 Times that are known, from GitHub's machines on 24 December 2026, in minutes: a full run of *Release* 41, *Publish* 2 to 7, making a medium 4
-to 6, an installation (5) 3 to 4, an update with its checks (6) 4. The others were never measured.
+to 6, an installation (5) 3 to 4, an update with its checks (6) 4. The others were never measured. Workflows that do 5 and 6 by themselves
+are on the branch `try`, not on `main`: [HANDOFF.md](../HANDOFF.md#open), point 1.
 
 ## 1. The part: `make check`
 
@@ -119,10 +120,8 @@ With a screen, but without Hale:
 
 ## 3. On a real kernel
 
-Small machines in QEMU, without KVM, so they also run on Google Colab. They need `TREE`, an unpacked image. After `build-image.sh` on the
-build machine that is `/content/ram/image`. Without building one, as root on a machine that is thrown away, after `tooling/colab/setup.sh`:
-
-    bash tooling/colab/base.sh ghcr.io/hale-linux/hale:45 /content/hale          # then TREE=/content/hale/tree
+Small machines in QEMU, without KVM, so they also run on Google Colab. They need `TREE`, an unpacked image:
+[how to get one](repositories.md#an-unpacked-image).
 
 | Repository | Command | Tries |
 |---|---|---|
@@ -157,8 +156,8 @@ A whole image that reaches nobody:
 * It builds everything, runs the tests of Memo and of the image, installs the image into a disk file and starts it once. What passes is
   published as `ghcr.io/hale-linux/hale:test`, signed like every release. The number inside is the one the next release would get.
 * It does not log in, does not set Memo up, and does not update an older system.
-* When it fails, read [troubles.md](troubles.md#a-failed-release-run). On 24 December 2026 the last step, *Start it*, failed although the
-  image had started. Until that is repaired, no run publishes `test`.
+* When it fails, read [troubles.md](troubles.md#a-failed-release-run). **On 24 December 2026 no run gets through to the end**, and so none
+  publishes `test`: [where this stands](releases.md#where-this-stands). Everything before the step *Start it* can be tried all the same.
 
 Without publishing, on the build machine: `build-image.sh` runs `image/tests/image.sh` and bootc's own checks. They passed when it says
 `all checks passed` and `lint exit code: 0`. `python3 tooling/colab/compare-images.py OLD NEW` shows which files make two OCI layouts differ,
@@ -166,10 +165,12 @@ and so what people will have to download.
 
 ## Test machines
 
-`tooling/cmd/hale-vm` starts a virtual machine and uses it like a person. It needs KVM, `qemu-system-x86_64`, `qemu-img`, `choom`, and OVMF
-in `/usr/share/edk2-ovmf/x64/`; it looks in no other place.
+`tooling/cmd/hale-vm` starts a virtual machine and uses it like a person. It needs KVM, `qemu-system-x86_64`, `qemu-img`, `choom`, and the
+firmware OVMF as `OVMF_CODE.4m.fd` and `OVMF_VARS.4m.fd` in `/usr/share/edk2-ovmf/x64/`, for `-secureboot` also `OVMF_CODE.secboot.4m.fd`. It
+looks in no other place: where a distribution has them elsewhere, make links there (Ubuntu: `OVMF_CODE_4M.fd` and `OVMF_VARS_4M.fd` in
+`/usr/share/OVMF`). The scripts in `vm/` also need `jq` and `python3`.
 
-    cd tooling && make build                              # build/hale-vm and build/hale-registry
+    cd tooling && make build                              # needs Go; makes build/hale-vm and build/hale-registry
     mkdir -p ~/.cache/hale/iso ~/.cache/hale/vm           # test-install.sh fails when the second one is missing
 
 `build/hale-vm [-n NAME] COMMAND`; without `-n` the name is `hale`. What belongs to a machine is in `~/.cache/hale/vm/NAME/`.
@@ -199,8 +200,8 @@ in `/usr/share/edk2-ovmf/x64/`; it looks in no other place.
 `build/hale-registry NAME=LAYOUT…` serves OCI layouts of this computer on `127.0.0.1:5000`, read-only, whatever tag is asked for, until you
 end it. `-rate 2` allows 2 MiB/s, like a slow connection. `-files DIR` hands out a folder at `/files/`, and takes files there (`PUT`).
 
-**Rules on the owner's computer.** First look whether a machine runs (`pgrep -a qemu`); leave it alone if you did not start it. One machine
-at a time, 3 GB. The machine `try` (`vm/try.sh`, Hale in a window) belongs to the owner. Stop yours at the end and delete its disk.
+**On the owner's computer** other rules hold as well: [AGENTS.md](../AGENTS.md#protect-the-owners-computer). The machine `try` (`vm/try.sh`,
+Hale in a window) belongs to the owner. Stop yours at the end and delete its disk.
 
 ## Example: one program
 
@@ -237,7 +238,7 @@ of the repositories, here as `~/.cache/hale/plan.json`:
   "version": 1, "language": "tr", "locale": "tr_TR.UTF-8", "timezone": "Europe/Istanbul",
   "keyboard": { "layout": "tr", "variant": "" },
   "disk": { "mode": "erase", "path": "/dev/vda", "start": 0, "size": 0, "encrypt": false, "passphrase": "" },
-  "user": { "name": "deniz", "full_name": "Deniz Kaya", "password": "deneme123", "autologin": false, "picture": "tutulma" },
+  "user": { "name": "test", "full_name": "Test", "password": "deneme123", "autologin": false, "picture": "tutulma" },
   "look": "night", "hostname": "hale", "apps": ["org.mozilla.firefox"], "memo": { "mode": "later" },
   "image": { "source": "docker://ghcr.io/hale-linux/hale:45", "target": "ghcr.io/hale-linux/hale:45", "insecure": false }
 }
@@ -256,7 +257,7 @@ of the repositories, here as `~/.cache/hale/plan.json`:
 | `apps` | names on Flathub, or `[]`. Without internet they are installed after the first start |
 | `memo.mode` | `later`: not set up. `free`, `local`: no account. `key` needs `provider` and `api_key`, `subscription` a `service`, `agents` a list `agents`; the names are in `memo-package/data/setup.json` |
 | the rest of `memo` | never write a real key into a file. Leave `state` out: the empty `{}` in the example of the contract is refused |
-| `image.source`, `target` | from where it is installed; which address the computer follows for updates |
+| `image.source`, `target` | from where it is installed (`…/hale:test`: the image of a [trial](#4-the-image)); which address the computer follows for updates |
 | `image.insecure`, `spare` | `true` allows a registry without TLS, only at an address like `10.0.2.2` or on the computer itself. `spare` only comes from `hale-install newest` |
 
 **Run it.** Nobody has to click. A disk of the same name is deleted without a question:
@@ -312,7 +313,7 @@ only with Hale's signature, whatever its tag. Every other address is taken witho
 
 | | From | To | Signature | Good for |
 |---|---|---|---|---|
-| A | the published version | the tag `test`, from [level 4](#4-the-image) | checked | what is tagged; the last test before `45` |
+| A | the published version | the tag `test`, from [level 4](#4-the-image) | checked | today's packages of Fedora, `release/`, the way itself |
 | B | an image on this computer | another one; `hale-registry` serves both under an address of its own | not checked | what was built and not published |
 | C | an older published version | the published version | checked | the way itself, without building anything |
 
@@ -338,6 +339,7 @@ follows afterwards. The new image has to be made after the old one, because Hale
       build/hale-registry hale-linux/hale=$HOME/.cache/hale/oci-old                             # keeps running: go on in a second terminal
 
 * **C:** the run that published a version has its digest in the log: `gh run view RUN -R Hale-Linux/image --log | grep 'published sha256'`.
+  0.2 is `sha256:6a91c67ca408434198e40ac4af697736e5b455f1b646d9f1d51c751d817d7a9a`.
 
 The steps, in `tooling`. On 24 December 2026 C passed, from 0.2 to 0.2.1, with a large medium that carried 0.2. With the small medium A and C
 were not tried yet; they are read from the code.
@@ -392,7 +394,7 @@ screen then:
 
     cd tooling && vm() { build/hale-vm -n install "$@"; }
     vm sh "echo $(gzip -9 < vm/check-system.sh | base64 -w0) | base64 -d | gunzip > /run/check.sh"
-    vm sh -t 300 'systemctl is-system-running --wait; bash /run/check.sh deniz'
+    vm sh -t 300 'systemctl is-system-running --wait; bash /run/check.sh test'
 
 Every line begins with `ok` or `FAIL`. It ends with `all checks passed`, or with `N checks failed` and the exit status 1.
 
@@ -425,8 +427,8 @@ A program that listens to the session is tried in `core` like this; the moments 
 
     make build && dbus-run-session -- sh -c 'build/hale-session --demo demo/story.json --at waiting --lang en & YOUR-PROGRAM; kill $!'
 
-There is **no** ready-made pretended model for a whole test machine. There, `echo '{"mode":"free"}' | /usr/lib/memo/setup`, as the person,
-sets Memo up without an account. It then really asks services on the internet: type nothing private.
+**In a whole test machine** the pretended model of Memo's own source can stand in, or Memo is set up in the mode `free`, without an account.
+Then it really asks a service on the internet: type nothing private. How to do both: [memo.md](memo.md#test-memo-without-an-account).
 
 ## What has to be looked at
 
@@ -438,10 +440,3 @@ monitors. Neither does it cover *Send* with a real phone, signing in with a real
 
 **In the report** stands what was tested, on what, and what was not, tests that were left out included. "It should work" is not a result. A
 test that fails is never deleted or loosened to get a green result: either the program is wrong or the test is. Find out which, and say why.
-
-## Being worked on
-
-On 24 December 2026 the branch **`try`** of `tooling` and `image` holds what is not on `main` yet: `vm/test-update.sh`, which does steps 3
-and 5 to 7 of the update by itself; ready plans in `vm/plans/`; a `test-install.sh` that asks for the newest image like the pages;
-`main=true` for *Release*, which builds the main branches for the tag `test`; and a workflow *Try* that installs and updates on GitHub, with
-pictures (its run 51666516005 passed). Have they arrived (`ls tooling/vm`)? Then use them and correct this page.

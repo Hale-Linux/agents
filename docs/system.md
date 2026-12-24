@@ -110,7 +110,7 @@ After the first two ways the version that was left does not come back by itself,
 (`/var/lib/hale/unwanted-version` names one that was dropped). **The boot menu decides nothing for later**: the next start takes the newest
 version again, and as long as the older one runs no update comes by itself. `sudo bootc rollback` lets the older one stay, `hale update`
 fetches a repaired one. Hale Center and `hale rollback` do not know this case and mix the two versions up. Step by step:
-[troubles.md](troubles.md).
+[troubles.md](troubles.md#a-computer-that-does-not-start).
 
 The older version comes with its own `/usr` and its own `/etc`, as that was when it ran last. Without help an old password would count
 again. So `haled carry` writes into it, from the present `/etc`: the people (root and numbers from 1000 on) with passwords and groups, and
@@ -120,15 +120,7 @@ passwords or the rules change (`hale-carry-now.path`), and before `bootc rollbac
 
 `/var` and the home folders are the same for all versions. **An older program finds files that a newer one wrote**: only add to a format.
 
-### When no update comes
-
-| Look at | It tells |
-|---|---|
-| `systemctl list-timers hale-update.timer` | when it looks next |
-| `journalctl -u hale-update` | `not now:` and the reason, or what went wrong, also in the words of `bootc` |
-| `hale log` | what was tried, with the sentence that the person saw |
-| `sudo bootc status` | which version runs, which one is staged, which one was before |
-| [releases.md](releases.md) | whether a version was published at all |
+**No update comes?** What to look at: [troubles.md](troubles.md#updates-on-a-computer).
 
 ## What reaches computers that already have Hale
 
@@ -156,7 +148,9 @@ new version and lays over it each file that differs between this computer's `/et
 | the same for people who have a design | yes | `hale-design refresh` at login; a field that they chose stays |
 | a value in `theme/lookandfeel/*/contents/defaults` | late or never | (4) |
 | the layout of the strip, `desktop/layout/layout-templates` | **no** | it is used once for each person and each new screen |
+| a ready design, `design/designs` | half | it is offered at once; whoever wears it has a copy, and keeps that until they choose it again |
 | `core/data/share/policy.json` | yes | except for keys in `/etc/hale/policy.json`; Hale writes only `mode` there |
+| a rule in `image/selinux/hale.cil` | yes | but files that are in `/var` already keep the label they had |
 | `installer`, `iso` | **no** | only with a new medium |
 
 1. Presets are applied while the image is built (`image/build/20-system.sh`), never on the computer. The links in
@@ -189,7 +183,7 @@ new version and lays over it each file that differs between this computer's `/et
 5. **A rule for SELinux** belongs into `image/selinux/hale.cil`. The finished policy lies in `/etc/selinux`, so one `semodule`, `semanage`
    or `setsebool -P` on a computer keeps all later versions of it away.
 
-**Always try the way from the published version to yours**, not only a new installation: [testing.md](testing.md).
+**Always try the way from the published version to yours**, not only a new installation: [how](testing.md#example-an-update).
 `sudo ostree admin config-diff` lists what differs on a computer (M changed, A added, D deleted), `/usr/etc` has the files of the image.
 
 ## What runs
@@ -393,40 +387,23 @@ with everything that runs `Before=display-manager.service`: what holds up the lo
 
 The journal of `haled` goes on in `journal.1.jsonl` and `journal.2.jsonl`, 2 MB each. `snapshots/` holds at most 10 restore points of homes.
 
-Logs are in the journal of systemd (300 MB at most, dumps of crashes 500 MB):
-
-| About | Command |
-|---|---|
-| what was changed on this computer, and by whom | `hale flow`; in detail `hale log`, for programs `hale log --json` |
-| `haled` | `journalctl -u haled`; what a program such as `flatpak` said goes to whoever asked, not here |
-| the update by itself | `journalctl -u hale-update` |
-| the login, the start of the desktop | `journalctl -t hale-greeter`, `journalctl -u greetd`, `journalctl -t hale-desktop` |
-| the approval screen | `journalctl -u hale-approve` |
-| the guard | `journalctl -t hale-guard`; how it stands: `/run/hale/guard.json` |
-| the person's services | `journalctl --user -u hale-session -u memo -u hale-design` |
-| the installation | `/run/hale/install.log` on the medium, then `/var/log/hale-install.log` |
+Logs are in the journal of systemd (300 MB at most, dumps of crashes 500 MB). Which command shows what:
+[Looking at an installed system](troubles.md#looking-at-an-installed-system). The installation has a log of its own, `/run/hale/install.log` on
+the medium and then `/var/log/hale-install.log`.
 
 People who ask for help can let Hale Center write a report (page Help): a file among their documents, without the texts of apps and Memo.
 Nothing is sent anywhere. What to do with what you find: [troubles.md](troubles.md).
 
 ## Texts in two languages
 
-Turkish and English stand **side by side in the code**, each written for itself. A text in only one language is a fault.
-
-| Where | How |
-|---|---|
-| Go | `text.New("…", "…")`, Turkish first (`core/internal/text`) |
-| JSON between services and in data files | `{"tr": "…", "en": "…"}` |
-| Rust | `t("…", "…")` of `hale-ui` |
-| QML | `say("…", "…")` in `desktop/module/Words.qml`, `Look.say` in the shell package of `theme` |
-| desktop files | `Name=` and `Name[tr]=` |
-| fish | `set -q __hale_tr` |
-| boot screen and boot menu | pictures, drawn while building: there are no fonts yet |
+Turkish and English stand **side by side in the code**, each written for itself. A text in only one language is a fault. How that looks in
+each kind of file: [Change a text](changes.md#change-a-text).
 
 * Turkish is shown for `tr`, English for everything else: the first of `LC_ALL`, `LC_MESSAGES` and `LANG` that is set. `LANGUAGE` goes
   before them, except in Rust, where it is not read. The approval screen goes by `/etc/locale.conf`.
-* The installer speaks German, French, Spanish and Azerbaijani as well (`installer/crates/hale-installer/data/lang/`). A new English
-  sentence there needs four translations; until then it stays English and a test fails.
+* The pages of the installer speak German, French, Spanish and Azerbaijani as well. Until a new sentence is translated there it stays
+  English, and a test fails.
+* Boot screen and boot menu show pictures of words, drawn while building: there are no fonts yet when they run.
 * Tests in `core` refuse exclamation marks, "please", names of internal parts and a missing language: [AGENTS.md](../AGENTS.md#style).
 
 ## Memory
@@ -446,4 +423,5 @@ Turkish and English stand **side by side in the code**, each written for itself.
 * Helpers start when they are needed: the on-screen keyboard (about 180 MB) with a touch screen, Xwayland with the first X11 program.
 * **Before you add something that stays in memory:** can it be a timer, a path unit, a socket, or a program that ends? `hale-mood` and
   `hale-field` do it like that. A service that always runs needs the owner's word.
-* Measure on a running Hale, as root: `tooling/vm/memory.sh` lists the programs by their share of the memory.
+* Measure on a running Hale, as root: `tooling/vm/memory.sh` lists the programs by their share of the memory. What Hale 0.2.1 takes as a
+  whole: [check-system.sh](testing.md#check-systemsh).

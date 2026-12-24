@@ -1,8 +1,8 @@
 # Memo
 
-Memo is the assistant in Hale and a project of its own: [BugraAkdemir/memo](https://github.com/BugraAkdemir/memo), AGPL-3.0, written in Go
-with a window in Flutter. It also runs on other systems and has users, releases and rules of its own. Hale takes a version of it, lays its
-own changes over it while building, and puts the result into the image.
+Memo is the assistant in Hale and a project of its own, with [its own repository](https://github.com/BugraAkdemir/memo): AGPL-3.0, written
+in Go with a window in Flutter. It also runs on other systems and has users, releases and rules of its own. Hale takes a version of it, lays
+its own changes over it while building, and puts the result into the image.
 
 This page says how to work on that. Two things it does not repeat: the README of [memo-package](https://github.com/Hale-Linux/memo-package)
 (set-up, sign-in, engine, HTTP interface) and [CONTRACTS.md](https://github.com/Hale-Linux/core/blob/main/CONTRACTS.md), chapters 3
@@ -26,7 +26,7 @@ This page says how to work on that. Two things it does not repeat: the README of
 | choices, words, companies and models of the set-up | `memo-package/data/setup.json`, then its copy `installer/data/memo.json` |
 | the first settings of a new person | `memo-package/config/config.yaml` |
 | how Memo is started, how much it may use; launcher, icon | `memo-package/systemd/`, `share/`; what is on: the presets in `image` |
-| what Memo may do to the system | `core`, contract first: [changes.md](changes.md) |
+| what Memo may do to the system | `core`, contract first: [changes.md](changes.md#add-an-action-for-the-assistant) |
 | how the desktop talks to Memo and shows it | `core/internal/memo`, `core/internal/session`, `desktop` |
 | Fedora packages that Memo needs | `image/packages/system.txt` |
 
@@ -100,9 +100,15 @@ here and may be older than the published Memo, which stands in `versions.txt`.
 | everything fits, but a build or a test fails | nothing is published |
 
 The issue "The newest Memo is not in …" names the patch. The other one holds only the link to the run: there the step *Fetch the sources*
-says `The new Memo does not fit:` and the subject of the patch. `gh run view RUN -R Hale-Linux/image --log-failed` shows it. The same
-versions are not tried again while the issue is open. The way out is a repair in `memo-package` and, with the owner's word, a new tag there.
-That one is tried by itself.
+says `The new Memo does not fit:` and the subject of the patch. The same versions are not tried again while the issue is open. The way out
+is a repair in `memo-package` and, with the owner's word, a new tag there. That one is tried by itself.
+
+**Look ahead.** Whether the patches fit, without building anything and just as the line does it, also before Memo has its tag:
+
+    git clone https://github.com/Hale-Linux/image && cd image
+    release/newest.sh release/versions.txt /tmp/next                      # prints "memo v5.3.0 v5.4.0 …" when the tag is there
+    grep -E '^memo(-package)? ' /tmp/next > /tmp/memo.txt                 # before the tag: write "memo v5.4.0 COMMIT" into it by hand
+    release/fetch.sh /tmp/memo.txt "$(mktemp -d)"; echo $?                # 0: they fit. 3: "does not fit: …" names the patch
 
 ## Fit the patches to a new Memo
 
@@ -211,13 +217,6 @@ changed, what fell away and what was tested. Then the owner decides about the ta
 otherwise the line lays the new patches over the old Memo. The branch `wip` has the same series and more on top and has to follow:
 [HANDOFF.md](../HANDOFF.md).
 
-**Look ahead.** Before Memo gets its tag, this tells whether the patches will fit. In `memo-package`, with the clone of step 1:
-
-    git -C ../memo-hale fetch origin
-    git -C ../memo-hale worktree add --detach ../memo-fit origin/main
-    git -C ../memo-fit am --3way ../memo-package/patches/*.patch && echo "they fit"
-    git -C ../memo-hale worktree remove --force ../memo-fit
-
 ## Make, change or drop a patch
 
 In the clone of step 1. If Memo has a newer tag than `patches/BASE`, move the patches there first (steps 2 to 4): the release line lays them
@@ -317,13 +316,12 @@ out of date.
 
 Do not revive it, and do not remove it on the side: both are the owner's decision. Its pieces are in `memo-package` (`updater/`, three
 units, `scripts/`, `Makefile`, tests, README), `image` (system preset, `selinux/hale.cil`, `tests/image.sh`), `installer` (step `memo`,
-`memo_update.rs`: it is told that the Memo of the image stays and goes on, also when the program is missing), chapter 5 of the contract, and
-`architecture.md` in `hale` (both languages).
+`memo_update.rs`: it is told that the Memo of the image stays and goes on, also when the program is missing) and chapter 5 of the contract.
 
 ## Asking the system
 
 Memo changes the system only through `haled`. The model calls a tool, `internal/agent/tools_os.go` sends it to `/run/hale/sysd.sock`, and
-`haled` decides. Memo does not know the rules and cannot bend them. Who has to approve what: [system.md](system.md).
+`haled` decides. Memo does not know the rules and cannot bend them. Who has to approve what: [system.md](system.md#who-has-to-approve).
 
 * Six tools: `sys_package_env` (apps, versions of the system), `sys_systemd_manage` (services, logs), `sys_btrfs_snapshot` (restore points),
   `sys_kde_control` (display, sound, design), `sys_network_security` (firewall, sandbox), `sys_gpu_model_orchestrator` (reads the graphics
@@ -344,8 +342,7 @@ The person sets the level in Hale Center, *Memo*, or with `hale mode locked|hybr
 running. `hale-guard` watches everything in `memo.slice`; as shipped it writes down and refuses nothing.
 
 If Memo offers `dnf`, asks for permission in the chat or explains commands: the rules it hears are in `internal/app/os_prompt.go`, the line
-`next` after each answer is in `internal/agent/tools_os.go`. Keep both short, small models read them too. A new action:
-[changes.md](changes.md).
+`next` after each answer is in `internal/agent/tools_os.go`. Keep both short, small models read them too.
 
 ## Other assistants
 
@@ -406,7 +403,7 @@ Memo has to start with 4 GB of memory, without internet and without an account.
 | an installed Hale with `free` | real answers. What is written goes to Kilo: nothing private |
 
 A pretend model comes with Memo's source and does what the question says. Build it (`go build ./cmd/fakeprovider`, small and without cgo)
-and start it on the computer on which the [virtual machine](testing.md) runs: `./fakeprovider -log requests.jsonl`. It listens on
+and start it on the computer on which the [virtual machine](testing.md#test-machines) runs: `./fakeprovider -log requests.jsonl`. It listens on
 127.0.0.1:4959. In a terminal inside the machine, which reaches that computer as 10.0.2.2:
 
     systemctl --user start memo.service
@@ -416,7 +413,7 @@ and start it on the computer on which the [virtual machine](testing.md) runs: `.
 
 More words (`[[error 429]]`, `[[slow 20]]`, `[[cut]]`) are listed at the top of `cmd/fakeprovider/main.go`. These steps follow from the
 sources and have not been walked through as a whole; correct them here if one differs. An installed Hale has the Memo of its image. To see a
-change of the window there before it has a tag, build an image with it: [testing.md](testing.md).
+change of the window there before it has a tag, build an image with it: [testing.md](testing.md#4-the-image).
 
 Set-up by hand, with Memo stopped: `echo '{"mode":"free"}' | /usr/lib/memo/setup`. While Memo runs it answers `running` and changes nothing.
 

@@ -12,16 +12,18 @@ A small system on a USB stick that puts Hale on a disk. It is needed once per co
 * Making one takes a machine with much memory, some commands, and tests in a virtual machine: [Making one](#making-one). Giving it to people
   needs the owner's word.
 
-## Where this stands (24 December 2026)
+## Where this stands
+
+24 December 2026:
 
 * **Nobody can download a medium yet.** The website shows *Read how to install* in place of a button, because `Download` in its `release.go`
-  is empty. `Size` and `Sum` there belong to a large medium that was made on that day.
+  is empty. `Size` and `Sum` there belong to a large medium of 0.2.1 that is made already.
 * The place for downloads is a storage of the owner. Its public address of the kind `*.r2.dev` is blocked by internet providers in Turkey,
-  so the download needs an address on a domain of its own. **Which one is not decided.** Ask the owner; do not take one yourself.
+  so the download needs an address on a domain of its own as well. **There is none yet.** Ask the owner; do not take one yourself.
 * The media of 0.2 were made without the part `memo-package-medium`. On them nobody can sign in to a subscription for Memo during the
   installation, only after the first login. The command [below](#4-the-medium) has the part.
-* Media are made by hand. No workflow on `main` does it, and no test tries an old medium with a new image by itself. Both are being tried on
-  the branches `try` of `image` and `tooling`.
+* Media are made by hand. No workflow on `main` does it, and no test on `main` tries an old medium with a new image by itself. The branch
+  `try` has a first test of that kind: [HANDOFF.md](../HANDOFF.md#open), point 1.
 
 ## When a new one is needed
 
@@ -195,21 +197,13 @@ Give the large one its name and a sum without a path, and take the files off the
 
 ### 5. Try it
 
-On a computer with KVM, QEMU, Go, `jq`, Python and OVMF, with 4 GB of free memory and no other test machine running. `hale-vm` looks for
-`OVMF_CODE.4m.fd` and `OVMF_VARS.4m.fd` in `/usr/share/edk2-ovmf/x64/`; where a distribution keeps them elsewhere, make links there (Ubuntu
-has them as `OVMF_CODE_4M.fd` and `OVMF_VARS_4M.fd` in `/usr/share/OVMF`). The repositories lie side by side.
+In [test machines](testing.md#test-machines), on a computer with KVM and 4 GB of free memory. The repositories lie side by side.
 
     make -C tooling build && mkdir -p ~/.cache/hale/iso ~/.cache/hale/vm       # both folders have to exist
     cp hale-0.2.2.iso ~/.cache/hale/iso/hale-full.iso && cp hale.iso ~/.cache/hale/iso/
 
-`plan.json` holds the answers of a person. `/dev/vda` is the disk of the virtual machine:
-
-    {"version": 1, "language": "en", "locale": "en_US.UTF-8", "timezone": "Europe/Istanbul",
-     "keyboard": {"layout": "us", "variant": ""}, "hostname": "hale", "look": "day", "apps": [],
-     "disk": {"mode": "erase", "path": "/dev/vda", "start": 0, "size": 0, "encrypt": false, "passphrase": ""},
-     "user": {"name": "test", "full_name": "Test", "password": "hale1234", "autologin": false, "picture": ""},
-     "memo": {"mode": "later", "provider": "", "api_key": "", "model": ""},
-     "image": {"source": "docker://ghcr.io/hale-linux/hale:45", "target": "ghcr.io/hale-linux/hale:45", "insecure": false}}
+**Without the pages.** `plan.json` holds the answers of a person. A complete one, what each field allows, what the script prints and how to
+look at the result: [an installation](testing.md#example-an-installation). A new medium has to pass these:
 
 | Try | How; each time with a new disk |
 |---|---|
@@ -218,28 +212,19 @@ has them as `OVMF_CODE_4M.fd` and `OVMF_VARS_4M.fd` in `/usr/share/OVMF`). The r
 | an old BIOS | `-bios` at the end of the first command |
 | Secure Boot | `-secureboot` there; it needs a file once, and `hale-vm` says how to make it |
 | an encrypted disk | in the plan `"encrypt": true` and a `"passphrase"` of at least 8 characters |
-| the image of a [trial run](releases.md#a-trial-with-the-tag-test) | the small one; in the plan `:test` in place of `:45` in `source` |
 
-The script starts the medium, installs, starts the disk alone, and ends with `started; an encrypted disk now waits for its passphrase`.
-Without `-n NAME` the machine is called `install`; take a name of your own if somebody else tests here too. It goes on running for the
-checks, which are written for bash:
+Each time log in, look at the desktop, and run [check-system.sh](testing.md#check-systemsh): it has to end with `all checks passed`.
 
-    vm="tooling/build/hale-vm -n install"; sleep 60; $vm shot login.png        # look at it: is the login screen there? If not, wait
-    $vm type hale1234 && $vm key enter && sleep 40 && $vm shot desktop.png
-    $vm sh "echo $(gzip -9 < tooling/vm/check-system.sh | base64 -w0) | base64 -d | gunzip > /run/check"
-    $vm sh -t 90 'bash /run/check test; grep ^VERSION= /etc/os-release'        # has to say "all checks passed"
-    $vm stop 20
-
-**With the large medium `test-install.sh` always installs the system of the medium**, also with internet. Whether it takes a newer one is
-seen only on the pages. This is the most important property of a medium, and it shows only when the medium is older than the published Hale.
-So keep the media, and try the oldest one that people have as well:
+**With the pages.** `test-install.sh` always installs the system that the large medium carries, also with internet. Whether a medium takes a
+newer one is seen only on the pages. This is its most important property, and it shows only when the medium is older than the published
+Hale. So keep the media, and try the oldest one that people have as well:
 
     tooling/build/hale-vm -n pages start -mem 3072 -disk "$HOME/.cache/hale/vm/pages.qcow2:40G" -iso OLD.iso -disk-first
     tooling/build/hale-vm -n pages shot page.png                               # then key enter, key tab, type TEXT … page by page
 
-On the summary the row *System* has to say *The newer version from the internet*. `hold enter 2300` begins the installation, and
-`hale status` in a terminal of the installed system shows the number. Go through the pages of the new medium the same way, once in Turkish
-and once in English.
+On the summary the row *System* has to say *The newer version from the internet*. `hold enter 2700` begins the installation (two seconds are
+needed), and `hale status` in a terminal of the installed system shows the number. Go through the pages of the new medium the same way, once
+in Turkish and once in English.
 
 Report what was not tried. A virtual machine has no Wi-Fi, no real graphics card, and none of the odd firmware of real computers.
 
@@ -253,8 +238,9 @@ Only with the owner's word, and by the owner where keys are needed.
    `curl -fL -o check.iso https://ADDRESS/hale-0.2.2.iso && sha256sum check.iso`
 3. The website: `release.go` in the repository `hale-linux.github.io`. All pages take it from there.
 
-       Version:  "0.2",                                        // as people see it; Stage stays "beta" until the owner says otherwise
+       Version:  "0.2.2",                                      // as people see it; Stage stays "beta" until the owner says otherwise
        Download: "https://ADDRESS/hale-0.2.2.iso",             // the button Download Hale appears as soon as this is not empty
+       Own:      "",                                           // the same file under a second address; the page takes it when it answers
        Size:     words{"1,97 GB", "1.97 GB"},                  // Turkish and English; a GB is 1,000,000,000 bytes
        Sum:      "64 hexadecimal digits",
 

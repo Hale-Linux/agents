@@ -10,15 +10,15 @@ and in the [releases](https://github.com/Hale-Linux/image/releases).
 
 | | |
 |---|---|
-| Version | **0.2.1 beta**, being published |
+| Version | **0.2.1 beta**, out since 24 December 2026 |
 | Channel | `ghcr.io/hale-linux/hale:45` for every computer, `hale:test` for nobody |
 | What it is made of | [versions.txt](https://github.com/Hale-Linux/image/blob/main/release/versions.txt) |
 | How it gets out | by hand with *Publish*; the release line has not brought out a version yet, see [Open](#open), 1 |
 | Base | Fedora bootc 45, Plasma 6.8 |
 | Memo | 5.3.0 and five commits more (`7276219c`), with the 59 patches of `memo-package` |
 | Tags | every repository but `agents` has `v0.2.1` as its first version tag; tags such as `0.2` in `image` are the numbers of Hale itself |
-| Waiting for a tag | nothing that a computer needs |
-| Medium | none can be downloaded. The website has the size and the sum of one for 0.2.1, but no address: `Download` in its `release.go` is empty |
+| Waiting for a tag | `center`: the row *Renewed* on the page Updates. It stays empty until `image` brings the list it reads, see [Open](#open), 1 |
+| Medium | one for 0.2.1 is made, but nobody can download it: `Download` in `release.go` of the website is empty. [More](docs/iso.md#where-this-stands) |
 | Website | https://hale-linux.github.io |
 
 ## Branches
@@ -28,7 +28,7 @@ and in the [releases](https://github.com/Hale-Linux/image/releases).
 | `main` | every repository | what the next tag sends out |
 | `wip` | `core`, `design`, `desktop`, `center`, `memo-package` | widgets and free shapes, see below |
 | `wip` | `apps`, `brand`, `installer`, `theme`, `ui` | nothing that `main` does not have |
-| `try` | `image`, `tooling` | on its way to `main`: the repaired release line, and an installation and an update tried out on GitHub's machines |
+| `try` | `image`, `tooling` | the release line made anew, see [Open](#open), 1. Somebody is at work there: do not push to it |
 | `attack`, `release-0.2`, `screens`, `login`, `new-look` | `guard`, `hale`, `installer`, `ui`, `desktop` | old; all of it is on `main` |
 
 Tag only what is on `main`: the release line looks at tags and not at branches, so a tag on `wip` reaches everybody too. Do not merge `wip`
@@ -82,30 +82,42 @@ real computer: take these as not tested.
 
 The heaviest first. Each point ends with what has to be true before it is deleted here.
 
-1. **The release line has not brought out a version yet.** Its first full run (24 December, to `test`) built everything and failed at the
-   last step, *Start it*, although the system had started: the login prompt on the serial line cut off what the check had to say
-   (`image/release/start.sh`). The repair is on the branch `try`. As long as it is not on `main`, a tag brings an issue and no update, and a
-   version is published by hand: [docs/releases.md](docs/releases.md). *Done when a run to `test` is green and a tag after it has reached
-   `45`.*
+1. **The release line has not brought out a version yet.** On `main` it builds everything and then always fails at the last step, and there
+   are more faults: [the list](docs/releases.md#where-this-stands). Until they are repaired there, a tag brings an issue
+   and no update, and a version is published by hand. The repairs are on the branch `try` of `image` and `tooling`, with much that is new: a
+   clock of its own, a second try after a failure, the tests of what changed, the new system also tried as an update, `test` when no tag is
+   given, smaller updates, fixed numbers for the accounts of services, and workflows that install and update Hale in virtual machines.
+   `git log --reverse origin/main..origin/try` tells it. *Done when a run to `test` is green and a tag after it has reached `45`.*
+
+   **This guide describes `main`.** When `try` goes there, these places follow in the same sitting: in `releases.md` nearly every chapter
+   from *Where this stands* to *By hand*; in `testing.md` the levels 4 to 6; in `troubles.md` *A tag, but no update* and *A failed release
+   run*; in `iso.md` *Where this stands*; in `system.md` the number of layers and note 3; in `changes.md` the recipes for a package (a new
+   account gets a line in `packages/accounts.txt`) and for a new Fedora; rule 1 of AGENTS.md; and this page.
 2. **The pictures of the ready designs on the website** (`assets/looks/`, all but `menu.webp` and `panel.webp`) show the strip as it was
    before 0.2.1. How they are made: *Build and test* in the README of `design`. *Done when the strip in them is the present one.*
-3. **Documents in `hale`** that are behind, in English and Turkish: `docs/install.md` does not name the pages for the look and the profile
-   picture; the table in `docs/building.md` lacks the parts `design` and `apps`; the pictures `installer-*.webp` and `login-screen.webp` are
-   older than these screens. *Done when they say what is.*
+3. **Documents in `hale`** that are behind, in English and Turkish. *Done when they say what is.*
+   * `docs/install.md` does not name the pages for the look and the profile picture.
+   * `docs/building.md`: the table lacks `design` and `apps`; step 4 leaves out `memo-package-medium`, and without it nobody can sign in to
+     a subscription for Memo while installing.
+   * `docs/updates.md`: the last step of *A new version* speaks of an approval. The update that comes by itself asks for none.
+   * `docs/use.md` and `docs/faq.md` do not say that *Previous version* in the boot menu counts for one start only.
+   * The pictures `installer-*.webp` and `login-screen.webp` are older than these screens.
 4. **`wip`.** *Done when it is finished and released, or dropped. The owner decides which.*
 5. **Never tested:** a real computer; *Send* with a real phone; a sign-in to a real account up to its end; an installation beside a real
    Windows (only beside a disk that looks like one, `tooling/vm/windows-disk.sh`). There was no independent security review, and
    `hale-guard` only watches: its mode is `watch`. *Done, one by one, when somebody did it and wrote down on what.*
-6. **Memo's own way of updating** is built in and switched off. Memo comes with the image; the second way has neither an address
-   (`MEMO_UPDATES` in the Makefile of `memo-package`) nor a key, so it does nothing. But its units (`memo-package/systemd/`) are enabled in
-   `image`, the installer calls it, and chapter 5 of the contract names it. *Done when the owner has said whether it stays, and if not, when
-   it is out of all four.*
+6. **Memo's own way of updating** is built in and does nothing, because it has neither an address nor a key: Memo comes with the image. Its
+   units are switched on all the same, and the installer calls it. *Done when the owner has said whether it stays, and if not, when it is
+   out of every place in [this list](docs/memo.md#the-former-update-channel).*
 7. **One repair is only on `wip`:** patch 0060 of `memo-package`. On `main`, giving up the sign-in to another assistant does not stop the
    installation of its program. *Done when it is on `main` without the patches for widgets.*
 8. **The five visual rules** in the README of `brand` are older than the desktop: "a box is never a button", one radius of 5, everything on
    the horizon. *Done when the owner has said which holds, and the README and the desktop agree.*
-9. **Small ones.** `tooling/colab/shot.sh` calls `/content/scripts/in-root.sh`; that script is in `tooling/colab`. In `apps` and `design`
-   nobody can report a hole in private, although `SECURITY.md` of `hale` says so for every repository.
+9. **Small ones.**
+   * `tooling/colab/shot.sh` calls `/content/scripts/in-root.sh`; that script is in `tooling/colab`.
+   * In `apps` and `design` nobody can report a hole in private, although `SECURITY.md` of `hale` says so for every repository.
+   * The contract is behind the code: chapter 5 lacks `mark` of a disk and the step `engine`, and chapter 2 says that no part switches on
+     units, but `boot` and `desktop` link theirs themselves.
 
 ## Only the owner can do
 

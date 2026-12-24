@@ -32,7 +32,8 @@ is not loosened.
 | `N pixels are different, see ….diff.png` | look at the pictures; is the change wanted? [testing.md](testing.md#2-what-it-looks-like) |
 | `qmllint is missing: …`, and the same for `qmltestrunner`, `dbus-run-session`, `qsb` | [what the repository needs](testing.md#1-the-part-make-check). With `HALE_LINT=optional` it goes on without them, and then the QML is not checked |
 | `run.sh: X is missing, the session was NOT tested`, `the scenes in tests/session were NOT played` | it passes, but the scenes were left out. Install X or play them on the build machine |
-| `FILE has N lines, 500 are allowed` (`desktop`) | divide the file by what its parts do |
+| `FILE: nobody reads "…"` (`theme`, with `HALE_TREE=`) | no program in that image knows the setting: it has another name now, or is misspelt |
+| `FILE has N lines, 500 are allowed` (`desktop`, `theme`) | divide the file by what its parts do |
 | `/content/scripts/in-root.sh: No such file or directory` | nothing makes that folder: `ln -s /content/src/tooling/colab /content/scripts` |
 | `center`, `apps` or `installer` do not see a change in `ui` | their `Cargo.lock` names one commit of `ui`: push `ui`, then `cargo update -p hale-ui` there |
 | ``Memo is not there, run `make build` first`` (`memo-package`) | do that. No other Memo may run on the machine |
@@ -84,45 +85,39 @@ list:
    a newer tag is tried by itself.
 6. **Is the clock switched on?** `gh workflow list -R Hale-Linux/image --all` has to say `active`. GitHub switches it off after 60 days
    without a change; every run by the clock switches it on again. `gh run list -R Hale-Linux/image --event schedule` shows whether it ever
-   started a run; on 24 December 2026 it had not yet.
+   started a run: [where this stands](releases.md#where-this-stands).
 7. **Is it published already?** `gh release list -R Hale-Linux/image`. Then look at [the computer](#updates-on-a-computer).
 
-All is well and it still does not run: start it by hand, with the owner's word. How: [releases.md](releases.md).
+All is well and it still does not run: [start it by hand](releases.md#start-the-line-now), with the owner's word.
 
 **Which code is in a Hale?** The tag of the release in `image` holds the list, repository by repository, from 0.2.1 on:
 `git -C image show 0.2.1:release/versions.txt`.
 
 ## A failed release run
 
-This is how to read it. What each step does, and how to go on afterwards (a new tag, closing the issue, repeating a job):
-[releases.md](releases.md).
+The commands that show a run, the step that failed and what it said: [Watching it](releases.md#watching-it). The artifact `logs` (7 days)
+holds `toolchain-*.log`, `part-NAME.log`, `packages.log`, `initramfs.log` and `start.log`, as far as the run came; `next` (3 days) says what
+was to be built, in `versions.txt`, `changed.txt` and `number`; the finished image `oci` (1 day) exists only when the job `build` passed.
 
-    gh run list -R Hale-Linux/image -w release.yml -L 5            # find the number of the run
-    gh run view RUN -R Hale-Linux/image                            # which job and which step failed
-    gh run view RUN -R Hale-Linux/image --log-failed | tail -60    # what that step said
-    gh run download RUN -R Hale-Linux/image -n logs -D run-logs    # the logs of the parts, kept for 7 days
-
-`run-logs` holds `toolchain-*.log`, `part-NAME.log`, `packages.log`, `initramfs.log` and `start.log`, as far as the run came. The artifact
-`next` (3 days) says what was to be built: `versions.txt`, `changed.txt` and `number`. The finished image `oci` (1 day) exists only when the
-job `build` passed.
-
-| Failed step | Read | What it says, and what that means |
+| Failed step | Read | What it says, and the way out |
 |---|---|---|
 | job `look` | the step | `the tag is 45 or test`: started by hand with another word. Otherwise GitHub did not answer; no issue is opened, the next look tries again |
-| *Make room* | the step | GitHub's machine has another layout than before: adapt `release.yml` |
-| *Fetch the sources* | the step | `The new Memo does not fit: …`: Hale's changes have to be adapted, [memo.md](memo.md) |
-| | | `cannot read the line of 'X'`: `release/versions.txt` is damaged |
-| | | exit code 141 and no other word: `release/notes.sh` breaks off when a repository has more than about 20 new commits |
-| *Compilers* | `toolchain-NAME.log` | mostly a download that broke |
-| *Parts* | `part-NAME.log` | the step names the parts with `NAME FAILED:`. `No space left on device`, or a program that was killed: keep the two groups of the step, do not build all at once |
-| *Test Memo* | the step | `--- FAIL: …`: the tests of `memo-package` with the Memo that was just built |
-| *Image* | the step, `packages.log`, `initramfs.log` | a line `FAIL …`: see `build-image.sh` [above](#the-scripts-of-the-build-machine) |
-| *Start it* | `start.log` | [below](#start-it-fails) |
-| *Sign and publish* | the step | [the next chapter](#publishing-and-the-signature) |
-| *Write it down* | the step | **the image is out already**, although the issue then says that nothing reached the computers |
+| *Make room* | the step | GitHub's machine has another layout than before: adapt `release.yml` on `main`, close the issue |
+| *Fetch the sources* | the step | `The new Memo does not fit: …`: [fit the patches](memo.md#fit-the-patches-to-a-new-memo), then a tag of `memo-package` |
+| | | `cannot read the line of 'X'`: `release/versions.txt` is damaged. Repair it on `main`, close the issue |
+| | | exit code 141 and no other word: a [known fault](releases.md#where-this-stands) of `release/notes.sh` |
+| | | anything else: a download from outside. Close the issue |
+| *Compilers* | `toolchain-NAME.log` | mostly a download that broke: close the issue |
+| *Parts* | `part-NAME.log` | the step names the parts with `NAME FAILED:`. Repair it in that repository, new tag. `No space left on device`, or a program that was killed: keep the two groups of the step, do not build all at once |
+| *Test Memo* | the step | `--- FAIL: …`: a patch, or something new in Memo. Repair it in `memo-package`, new tag |
+| *Image* | the step, `packages.log`, `initramfs.log` | Fedora renamed or dropped a package, or a line `FAIL …`: see `build-image.sh` [above](#the-scripts-of-the-build-machine). Repair it in the repository it names, new tag |
+| *Start it* | `start.log` | [below](#start-it-fails). Repair it where the cause is, new tag; if `start.sh` itself is wrong: on `main`, close the issue |
+| *Sign and publish* | the step | [the next chapter](#publishing-and-the-signature). Then repeat the job |
+| *Write it down* | the step | **the image is out already**, although the issue then says that nothing reached the computers. `versions.txt` was changed meanwhile, or the release exists: repeat the job, or write it down by hand |
 
-A run with the tag `test` opens no issue: repair, and start it again as in [testing.md](testing.md#4-the-image). Never take a check out of
-the line because it fails.
+How to set a new tag, close the issue, repeat the job or write it down by hand, and what each of them brings about:
+[When a run fails](releases.md#when-a-run-fails). A run with the tag `test` opens no issue: repair, and start it again as in
+[testing.md](testing.md#4-the-image). Never take a check out of the line because it fails.
 
 ### *Start it* fails
 
@@ -132,9 +127,8 @@ the line because it fails.
 | `the system did not start` | no report came within 400 seconds. Read `start.log` from its end |
 
 The second one can be wrong. If `start.log` shows `hale login:`, the system **did** start, and only the report was lost: it is written to the
-same line as the login prompt. This happened in the first full run, on 24 December 2026. The repair is on the branch `try` of `image`; until
-it is on `main`, every run fails here and publishes nothing. If there is no `hale login:`, look for the last thing that started, and for
-`Failed to start`, `Dependency failed` and `Kernel panic`.
+same line as the login prompt. That is a [known fault](releases.md#where-this-stands) of `main`. If there is no `hale login:`, look for the
+last thing that started, and for `Failed to start`, `Dependency failed` and `Kernel panic`.
 
 Another service that failed is only printed (`HALE failed: …`) and stops nothing. Read this line also when the run passed.
 
@@ -224,8 +218,15 @@ failure: `journalctl -b -u hale-apps`.
 
 ## Updates on a computer
 
-`hale-update.timer` looks for the first time 5 to 15 minutes after the start, then about once an hour. It downloads and prepares a new
-version without asking; the version starts with the next restart. What it did or why it did not: `journalctl -b -u hale-update`.
+How an update comes by itself: [system.md](system.md#how-an-update-happens). Look at these, in this order:
+
+| Command | Shows |
+|---|---|
+| `systemctl list-timers hale-update.timer` | when the computer looks next |
+| `journalctl -b -u hale-update` | what it did, or `not now: …` and the reason, also in the words of `bootc` |
+| `hale log` | what was tried, with the sentence that the person saw |
+| `sudo bootc status` | which version runs, which one waits for the restart, which one was before |
+| `gh release list -R Hale-Linux/image` | whether there is a newer version at all; if not: [a tag, but no update](#a-tag-but-no-update) |
 
 | What is seen | Cause and way out |
 |---|---|
@@ -240,7 +241,7 @@ version without asking; the version starts with the next restart. What it did or
 | *This computer was not installed with Hale’s update system.* | it does not run from an image, such as in a container |
 | *Another version has come to the server in the meantime …* | a new one was published while it asked. Ask again |
 | *The update could not be prepared. The current version is untouched.* | `journalctl -b -u haled -u 'hale-job-*'` |
-| the version is new, but a setting is not | the person had changed it, or the file lies in `/etc` or in the home folder: [system.md](system.md#one-image) |
+| the version is new, but a setting is not | the person had changed it, or the file lies in `/etc` or in the home folder: [what arrives and what does not](system.md#what-reaches-computers-that-already-have-hale) |
 | `installer` was tagged, nobody has it | it is only on the medium: [iso.md](iso.md) |
 
 ## Looking at an installed system
@@ -269,9 +270,12 @@ Then the system itself. An administrator reads the journal of the system without
     sudo bootc status                                        # the running, the next and the previous image, with digests
     systemctl --failed; systemctl --user --failed
     journalctl -b -p err                                     # errors since this start; -b -1 is the start before
-    journalctl -b -u haled -u hale-approve                   # actions and the approval screen
+    journalctl -b -u haled -u hale-approve                   # actions and the approval screen; not what flatpak or bootc said
+    journalctl -b -u hale-update                             # the update that comes by itself
+    journalctl -b -u greetd; journalctl -b -t hale-greeter   # the login; -t hale-desktop is the start of the desktop after it
     journalctl -b -t hale-guard                              # what the guard saw; it refuses nothing unless told to
-    journalctl --user -b -u hale-session -u memo             # the desktop's service and Memo
+    cat /run/hale/guard.json                                 # how the guard stands
+    journalctl --user -b -u hale-session -u memo             # the desktop's service and Memo; also -u hale-design, -u hale-auth
     journalctl --user -b -u plasma-plasmashell               # the panel; QML errors have the file and the line
     coredumpctl list                                         # programs that crashed; coredumpctl info PID
     journalctl -b -q -o cat _TRANSPORT=audit | grep 'avc:  denied'      # SELinux
@@ -322,7 +326,7 @@ again.
 start that ended very early has left nothing. Take a photo of the screen: in the boot menu press `e`, remove `quiet splash`, and start with
 Ctrl+X.
 
-What to do for everybody else when a bad version is out: [releases.md](releases.md).
+What to do for everybody else when a bad version is out: [releases.md](releases.md#a-bad-version-is-out).
 
 ## What to collect for a report
 
@@ -344,7 +348,7 @@ clear. A hole in the security never goes into an issue:
 * Plymouth crashes without `plymouth-plugin-label`, and the question for the disk password goes with it.
 * The initramfs has to be made after the files of `boot` are in place.
 * `StandardOutput=tty` on a line where a login prompt starts loses what is written: the prompt hangs the line up.
-* Files belong to numbers, not to names. A service account that gets another number in a new image loses its files in `/var`. On 24 December
-  2026 the repair was still on the branch `try` of `image`.
+* Files belong to numbers, not to names. A service account that gets another number in a new image loses its files in `/var`:
+  [a known fault](releases.md#where-this-stands).
 * Folder names can have letters outside of ASCII, and spaces. Quote every path.
 * A run on GitHub without an error is not a published version. Look at `gh release list`, and at the digest that is out.

@@ -5,7 +5,7 @@ in it, how it is built and checked and what to watch out for. After that: [where
 [what has to follow a change](#what-depends-on-what). How the parts work together on a computer is in [system.md](system.md).
 
 A **part** is a repository whose `make install` goes into the image; `image/parts.txt` lists the twelve. The **release line** is the
-workflow `release.yml` in `image`, which makes every update. The **medium** is the ISO with which Hale is installed.
+workflow `release.yml` in `image`, which turns new tags into an update. Other words: [AGENTS.md](../AGENTS.md#words).
 
 | Repository | What is in it | Languages | A tag reaches people |
 |---|---|---|---|
@@ -27,7 +27,7 @@ workflow `release.yml` in `image`, which makes every update. The **medium** is t
 | [installer](https://github.com/Hale-Linux/installer) | `hale-install` and `hale-installer` | Rust | **no**: only on the medium |
 | [iso](https://github.com/Hale-Linux/iso) | the live system of the medium | shell | **no**: only on the medium |
 | [hale](https://github.com/Hale-Linux/hale) | documents for people, English and Turkish | Markdown | no: the website shows `main` |
-| [hale-linux.github.io](https://github.com/Hale-Linux/hale-linux.github.io) | the website, called `website` below | Go, HTML, CSS | no: `main` is public at once |
+| [hale-linux.github.io](https://github.com/Hale-Linux/hale-linux.github.io) | the website; in the lists below its paths begin with `website` | Go, HTML, CSS | no: `main` is public at once |
 | [agents](https://github.com/Hale-Linux/agents) | this guide | Markdown | no: read on GitHub |
 
 **Why yes or no.** `image/release/versions.txt` has one line `name tag commit` for each "yes". Four times an hour the release line looks in
@@ -35,19 +35,13 @@ exactly these repositories for a newer tag `vN.N.N` ([releases.md](releases.md))
 
 - `installer` and `iso` exist on the medium only. It is made by hand and rarely ([iso.md](iso.md)); a tag there is a note, nothing more.
 - `tooling` has a line although nothing of it is on a Hale computer: the line builds and signs with its scripts, as its last tag has them.
-- `image` has two kinds of tags. `v0.2.1` is a tag like in every repository. `0.2.1` without `v` is a release of Hale, set by the line.
+- `image` has two kinds of tags: `v0.2.1` as every repository has it, and `0.2.1`, a release of Hale, which nobody sets by hand.
 - In `image` the workflow and `release/` count from `main` at once, without a tag. What goes into the system (`packages/`, `rootfs/`,
   `build/`, `selinux/`, `parts.txt`) counts from the next tag on. After a release the line commits to `main`: pull first.
 
 ## Side by side
 
-All repositories are expected beside each other in one folder:
-
-    mkdir hale && cd hale
-    for r in agents apps boot brand center core design desktop guard hale image installer iso memo-package terminal theme tooling ui; do
-        git clone https://github.com/Hale-Linux/$r
-    done
-    git clone https://github.com/Hale-Linux/hale-linux.github.io website
+All repositories are expected beside each other in one folder, as [AGENTS.md](../AGENTS.md#the-first-ten-minutes) fetches them.
 
 | Repository | looks at | for |
 |---|---|---|
@@ -57,7 +51,7 @@ All repositories are expected beside each other in one folder:
 | `center` | `../core`, `../ui` | `make real`, `make desktop` |
 | `core` | `../memo`, or `MEMO_SOURCE=/whole/path` | whether Memo asks only for actions that `haled` knows |
 | `installer` | `../ui/tests/vm`, named with `--harness` | the test in QEMU, `crates/hale-installer/tests/vm/play.py` |
-| `website` | `../hale` | the documents it shows |
+| the website | `../hale` | the documents it shows |
 
 ## Commands
 
@@ -73,10 +67,8 @@ All repositories are expected beside each other in one folder:
 - `install` copies what `make build` has made. Only `desktop` and `theme` build by themselves before it.
 - The first run needs the network for Go modules and Rust crates; `center`, `apps` and `installer` fetch the toolkit from GitHub as well.
   `boot`, `design` and `terminal` carry their modules in `vendor/`; `brand`, `theme` and `tooling` have none.
-- What cannot be tested here is left out. Make says so ("skipping", "left out"), Go only when asked:
-  `go test -v ./... | grep -B1 -e '--- SKIP'`. Name it in your report.
-- **Nobody runs `make check` for you.** A push starts no workflow, except on the website. The release line runs it in `memo-package` alone;
-  else it builds, installs, checks the finished image and starts it once. A failing test stops no release: run it before every push.
+- What cannot be tested on a computer is left out, mostly without failing: [what, and how to see it](testing.md#1-the-part-make-check).
+- **Nobody runs `make check` for you**, neither at a push nor in a release, except in `memo-package`: run it before every push.
 
 | Needed | Version | By |
 |---|---|---|
@@ -91,11 +83,16 @@ All repositories are expected beside each other in one folder:
 `tooling/colab/toolchains.sh` installs the compilers and headers on a build machine, with the newest Go and Rust; the tools of Qt and
 `dbus-daemon` are not in it. How to get such a machine: [building](https://github.com/Hale-Linux/hale/blob/main/docs/building.md).
 
-**`TREE=`** in the targets below is the root folder of an unpacked Hale image. On a build machine it is `/content/ram/image` after
-`tooling/colab/build-image.sh --no-pack`. Elsewhere, with skopeo, and as root because of the owners of the files:
+### An unpacked image
+
+`TREE=` in the targets below, and `HALE_TREE=` in `theme`, is the root folder of an unpacked Hale image. On a build machine it is
+`/content/ram/image` after `tooling/colab/build-image.sh`. Without building anything one takes the published image apart, as root because of
+the owners of the files. The first way is for a machine that is thrown away, the second needs skopeo, zstd, and igzip or pigz:
+
+    bash tooling/colab/setup.sh && bash tooling/colab/base.sh ghcr.io/hale-linux/hale:45 /content/hale     # TREE=/content/hale/tree
 
     skopeo copy --override-os linux --override-arch amd64 docker://ghcr.io/hale-linux/hale:45 dir:layers
-    python3 -I tooling/colab/unpack.py layers tree        # needs zstd, and igzip or pigz
+    python3 -I tooling/colab/unpack.py layers tree                                                         # TREE=$PWD/tree
 
 ## The repositories one by one
 
@@ -129,7 +126,7 @@ Only what is special. The targets above are not repeated.
 
 ### desktop
 
-- **Names:** *strip* the bar at the edge, *field* search and start view, *panel* the chat with Memo, *flow* the stream of what Memo did.
+- **Names:** `strip`, `field` (search and start view), `panel` (the side panel, the chat with Memo), `flow` (the activity), `clock`.
 - **Folders:** `module/` what all of them share (`Look.qml`, `Words.qml`, `Session.qml`, `Ranking.js`, …);
   `plasmoids/org.halelinux.{strip,field,panel,flow,clock}`; `wallpapers/`; `layout/` the first arrangement; `cmd/hale-field` leads KDE's
   search keys to the field; `defaults/`; `tools/`; `tests/session/` scenes in a real Plasma without a screen.
@@ -200,7 +197,8 @@ Only what is special. The targets above are not repeated.
 - **Commands:** in a real Plasma (README: what `FOLDER` holds):
   `cd ../desktop && bash tests/session/run.sh -b FOLDER ../design/tests/session/design.sh`.
 - **Tests:** every ready design, in every order, with a stop at each step; the defaults in `internal/schema/fields.go` against `../theme`.
-- **Traps:** nothing compares the tokens in `vendor/` with `brand`. A design must never take away field, panel, stream and the way back.
+- **Traps:** nothing compares the tokens in `vendor/` with `brand`. A design must never take away field, side panel, activity and the way
+  back.
 
 ### terminal
 
@@ -251,7 +249,7 @@ Only what is special. The targets above are not repeated.
 - **Folders:** `packages/{system,desktop,remove,prune}.txt`; `rootfs/` files that are laid over the packages; `build/10-packages.sh` to
   `40-finish.sh`; `parts.txt` the parts in their order; `selinux/`; `signing/`; `release/`; `.github/workflows/`; `Containerfile`.
 - **Tests:** `tests/release.sh` tests the scripts in `release/` and runs anywhere. `tests/image.sh` runs inside the finished system while
-  `tooling/colab/build-image.sh` builds it. A whole build that reaches nobody: [testing.md](testing.md).
+  `tooling/colab/build-image.sh` builds it. A whole build that reaches nobody: [testing.md](testing.md#4-the-image).
 - **Traps:** a later part replaces files of an earlier one, and of packages. Parts may write below `/usr` and `/etc` only. A preset for a
   unit that does not exist fails the build. `VERSION` in `rootfs/usr/lib/os-release` is raised by hand only for a larger step.
 
@@ -261,7 +259,7 @@ Only what is special. The targets above are not repeated.
   pictures; `cmd/hale-registry` serves an image without publishing it. The README explains nearly every script.
 - **Installs** `hale-registry`, for the large medium only.
 - **Traps:** the scripts in `colab/` need root and use fixed folders below `/content`: never run them on your own computer. `shot.sh`, and
-  tests in `theme` and `ui`, look for the scripts in `/content/scripts`: copy `colab/` there. `make check` does not read `vm/*.sh`.
+  tests in `theme` and `ui`, look for the scripts in `/content/scripts`, which [nothing makes](testing.md#3-on-a-real-kernel).
 
 ### installer
 
@@ -299,7 +297,7 @@ Only what is special. The targets above are not repeated.
 | what stands on the strip, and where | desktop | `layout/layout-templates`, `cmd/hale-field/mend.js` |
 | searching and starting apps; the order of the results | desktop | `plasmoids/org.halelinux.field`, `module/Ranking.js` |
 | apps that are pinned at first | desktop | `plasmoids/org.halelinux.field/contents/config/main.xml` |
-| the chat with Memo; clock and calendar; the stream of what Memo did | desktop | `plasmoids/org.halelinux.{panel,clock,flow}` |
+| the chat with Memo; clock and calendar; the activity | desktop | `plasmoids/org.halelinux.{panel,clock,flow}` |
 | a default key | design | `internal/schema/fields.go`, then [the lists](#lists-that-have-to-agree) |
 | a ready design; what a design may change | design | `designs/`; `internal/schema` and chapter 8 of the contract |
 | when the screen goes off or the computer sleeps | theme | `defaults/xdg/powerdevilrc` |
@@ -398,7 +396,8 @@ tag only for what it installs itself. At present `installer` names an older comm
 - **Fields of a design, limits, defaults:** `design/internal/schema/fields.go`, `CONTRACTS.md` 8, `designParts` in
   `core/internal/action/design.go`, `desktop/module/Design.js`, `ui/crates/hale-ui/src/look.rs`, `theme/defaults/xdg`,
   `hale/docs/design.md`. Design's tests compare the defaults with `theme` and `desktop`.
-- **Ready designs:** `design/designs`, `design/tests/session/*.sh`, in the website `content.go`, `assets/looks.css`, `assets/looks/`.
+- **Ready designs:** `design/designs`, `design/tests/session/*.sh`, `design/README.md`, `hale/docs/design.md` in both languages ("eight
+  designs"), in the website `content.go`, `assets/looks.css`, `assets/looks/`.
 - **The logo:** `brand/logo/`, and the copies in `assets/` of the website (`favicon.ico`, `hale.svg`, `hale-lockup-*.svg`).
 - **Wallpapers:** `brand/internal/wallpaper/wallpaper.go`, `Pictures.js` in `desktop`, `fields.go` and `pairs_test.go` in `design`.
 - **Default keys:** `design/internal/schema/fields.go`, `desktop/layout/layout-templates` and `desktop/cmd/hale-field/mend.js`,
@@ -417,7 +416,8 @@ tag only for what it installs itself. At present `installer` names an older comm
 - **The menu of the medium:** `--class` in `iso/grub/grub.cfg` and `Medium` in `boot/internal/words/words.go`; `calm` in the same `grub.cfg`
   and the kernel arguments that `tooling/vm/test-install.sh` looks for (it stops with "other kernel arguments than expected").
 - **The parts:** `image/parts.txt`, `image/release/versions.txt`, the step *Parts* in `release.yml`, `README.md` and `docs/building.md` of
-  `hale` in both languages, and this file. The steps are in [changes.md](changes.md).
+  `hale` in both languages, and this file: [Add a repository to Hale](changes.md#add-a-repository-to-hale).
+- **Memo's interface, units and paths:** [What must change together](memo.md#what-must-change-together).
 
 ### Files of others that Hale copied
 
@@ -434,16 +434,16 @@ tag only for what it installs itself. At present `installer` names an older comm
 ### What installed computers rely on
 
 - **The channel** `ghcr.io/hale-linux/hale:45`. The name never changes, or computers get no more updates. The version of Fedora, also 45, is
-  in `image/Containerfile`, `tooling/colab/prepare-base.sh`, `image/packages/prune.txt`, `iso/build/10-packages.sh`, `VERSION_ID` in both
-  `os-release`, `core/data/share/policy.json` (the boxes), `HALE` in `memo-package/Makefile`, and in documents ([changes.md](changes.md)).
+  another thing: [Move to a new Fedora](changes.md#move-to-a-new-fedora) names the files in which it stands.
 - **The key** `image/signing/hale.pub`. `image/build/20-system.sh` puts it into the system, `tooling/colab/build-iso.sh` onto the medium. A
   computer refuses an image that is not signed with its other half: never replace it.
 - **Names** of programs, units, D-Bus services, wallpapers and of the packages `org.halelinux.*` in `desktop` and `theme`. They stand in the
   settings of people and in other repositories. Do not rename one; if you must, search all repositories first.
+- **What media rely on** that were made long ago: [iso.md](iso.md#what-must-not-change-in-the-image).
 
 ### A change in several repositories
 
 1. Find the side that can be made to understand both, the old and the new, and change it first.
 2. Commit and push all of them, copies included, each after its `make check`.
-3. With the owner's word set the tags, all of them between two looks of the release line (minutes 7, 22, 37 and 52 of every hour). A tag
-   that comes later is another release. Without step 1 that breaks something for people.
+3. With the owner's word set all tags in one go: [Making the tag](releases.md#making-the-tag). One that comes later can become another
+   release. Without step 1 that breaks something for people.

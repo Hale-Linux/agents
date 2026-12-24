@@ -71,8 +71,8 @@ The same in a browser: [releases](https://github.com/Hale-Linux/image/releases),
 `gh run view NUMBER -R Hale-Linux/image --log-failed`. If HANDOFF.md says something else than you see here, correct it first.
 
 **4. Read for the task:** the row in [Where does it belong?](docs/repositories.md#where-does-it-belong), the README of that repository, and
-the chapter of CONTRACTS.md if two parts talk to each other. Which compilers a part needs is in
-[building](https://github.com/Hale-Linux/hale/blob/main/docs/building.md#one-part-alone); missing there: `design` needs Go, `apps` Rust.
+the chapter of CONTRACTS.md if two parts talk to each other. How a repository is built, and which compilers it needs:
+[Commands](docs/repositories.md#commands).
 
 ## How to work
 
@@ -91,9 +91,8 @@ the chapter of CONTRACTS.md if two parts talk to each other. Which compilers a p
 A line that cannot apply is skipped. A line that was not done is named in the report.
 
 - [ ] The cause has a name, and a test fails without the repair.
-- [ ] `make check` ended well in every repository you changed, **and you know what it left out**. Not every missing tool stops it: `desktop`
-      says `the scenes in tests/session were NOT played` and still ends well. Go names skipped tests only with
-      `go test -v ./... | grep -- '--- SKIP'`. Without `brand` beside the repository nobody compares the tokens.
+- [ ] `make check` ended well in every repository you changed, **and you know what it left out**. A missing tool or neighbour does not always
+      stop it: [how to see it](docs/testing.md#1-the-part-make-check).
 - [ ] What can be seen was looked at: Turkish and English, night and day, a small and a large screen, with the keyboard alone.
 - [ ] A change to services, to `/etc`, to files that move, or to several repositories at once was tested one level up, and as an **update**
       too, not only as a new installation.
@@ -210,8 +209,8 @@ The owner can decide otherwise at any time. Say once what speaks against it, do 
   wrote it. The name and address that git is set to stay as they are; if there are none, ask.
 * Texts for people: Turkish and English written separately, not translated word by word. Short. Say what happens. An error says what did not
   happen, why, and what to do. No exclamation marks, no names of internal parts, no jokes. A button says what it does.
-* Looks: only values from `tokens.json`. The README of `brand` has five visual rules, but some are older than today's desktop: buttons have
-  a frame now, corners are rounder than 5, and the strip has one centre line. In doubt do it as `desktop` and `center` do it today.
+* Looks: only values from `tokens.json`. The README of `brand` has five visual rules, but some are older than today's desktop
+  ([HANDOFF.md](HANDOFF.md#open), point 8). In doubt do it as `desktop` and `center` do it today.
 * Answer in the language you are asked in. Code, commits and this guide are in English.
 
 ## Protect the owner's computer

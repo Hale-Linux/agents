@@ -33,15 +33,14 @@ decide alone: [AGENTS.md](../AGENTS.md#ask-the-owner-before-you).
    into the new version. The rules behind it: [system.md](system.md#what-reaches-computers-that-already-have-hale).
 
 *A running Hale* is a [test machine](testing.md#test-machines), never somebody's own computer. *An unpacked image* is a folder with the
-files of a whole Hale: [how to get one](repositories.md#commands). *The contract* is
+files of a whole Hale: [how to get one](repositories.md#an-unpacked-image). *The contract* is
 [CONTRACTS.md](https://github.com/Hale-Linux/core/blob/main/CONTRACTS.md) in `core`.
 
 ## Change a setting for everybody
 
-KDE's programs take a key from the first place that has it: `~/.config` (the person, or `hale-design` for a design), `~/.config/kdedefaults`
-(Plasma writes there what the look brings, night or day), `/etc/hale/xdg` (whoever looks after that computer; the first start puts
-`knighttimerc` there), `/usr/share/hale/xdg-touch` (only with a touch screen: `image/rootfs/usr/share/hale/xdg-touch/kwinrc`),
-**`/usr/share/hale/xdg`** (Hale's defaults: `theme/defaults/xdg/`, and one file from `desktop/defaults/xdg/`), then Fedora's.
+KDE's programs take a key from the first place that has it: [the order](system.md#how-the-look-is-made). Hale's defaults come from
+**`theme/defaults/xdg/`** and one file in `desktop/defaults/xdg/`, both installed below `/usr/share/hale/xdg`. What counts only with a touch
+screen is in `image/rootfs/usr/share/hale/xdg-touch/kwinrc`.
 
 1. Find file, group and key. On a running Hale: `touch /tmp/now`, change the setting, then `find ~/.config -newer /tmp/now -type f`.
 2. Write it into `theme/defaults/xdg/FILE`, below a comment that says why. Commit `3d2cfc2` adds `Show welcome view for new window=false` to
@@ -69,7 +68,7 @@ such as `Hale.Look.text2` in QML or `Ink::Text2` in Rust, and leave the value al
    pictures or sounds follow from it; that needs the programs `cjxl` and `oggenc`. Look at them before you commit.
 2. Take it into every copy, as in [Colours, sizes, durations](repositories.md#colours-sizes-durations), which also says what a new *name*
    needs. Tests with values change along: `tokens_test.go` in `brand` and `theme/tools/tokens`, `main_test.go` in `desktop/tools/tokens`.
-3. Accept the changed pictures of `ui`, push, and take it into what uses it: steps 3 and 5 of [the toolkit](#change-the-toolkit).
+3. Accept the changed pictures of `ui`, and take them into what uses it: steps 3 and 5 of [Change the toolkit](#change-the-toolkit).
 - **Tag:** `brand`, `desktop`, `theme`, `ui`, `boot`, `terminal`, `design`, `center`, `apps`, together. **Existing computers:** everybody
   gets it, except for colours that a person's design sets. The installer has it with the next medium.
 
@@ -87,7 +86,7 @@ Both languages stand side by side in the code. They are written separately, not 
 | `guard` | `Text{"Çekirdeğe kod yükleme", "Loading code into the kernel"}`; its journal is in English |
 | `terminal` | `set -q __hale_tr; and set word yönetici` |
 | `boot` | **English first**, in `internal/words/words.go`: `{"starting", State, "Starting", "Açılıyor"}` |
-| `.desktop` files; `metadata.json` in `desktop` | `Name=Free Up Space`, `Name[tr]=Yer Aç`; `"Name"`, `"Name[tr]"`. All other words as well |
+| `.desktop` files; `metadata.json` in `desktop` | `Name=Free Up Space`, `Name[tr]=Yer Aç`; `"Name"`, `"Name[tr]"`; all words |
 | lists: `used.json`, `apps.json`, the designs | `{"tr": "…", "en": "…"}` |
 | the website | `words{"Cam", "Glass"}` in `content.go`, `{{.T "…" "…"}}` in `templates/` |
 
@@ -96,8 +95,7 @@ Both languages stand side by side in the code. They are written separately, not 
   line in all four (commit `6cd0e44`); a test names what is missing.
 * Search for the old words in all repositories, because tests, scenes and documents name buttons:
   `grep -rnF --exclude-dir={.git,target,vendor,build} 'Free Up Space' .`
-* Look at the longest text on the smallest screen: `make pictures` in `ui` (to `tests/out`) and `installer` (to `build/pictures`),
-  `HALE_CENTER_OUT=/tmp/center make test` in `center`, `HALE_APPS_OUT=/tmp/apps make test` in `apps`, the scenes of `desktop`.
+* Look at the longest text on the smallest screen: [the pictures and scenes](testing.md#2-what-it-looks-like) of the repository.
 * **Tag:** the repository. A text of `installer` waits for the next medium.
 
 ## Add a ready design
@@ -202,8 +200,8 @@ example: `cargo doc -p hale-ui --open`.
    one in `tests/out`, then `HALE_UI_ACCEPT=1 make check`, and commit them.
 4. Login, approval and password window are in `ui`, too. After a change that touches them, with an unpacked image:
    `make vm-login TREE=/path/to/image`, then the same with `vm-approve` and `vm-whole`. They never follow a person's design.
-5. The others name one commit of `ui` in `Cargo.lock`, so a push alone changes nothing there. In `center`, `apps` and `installer`:
-   `cargo update -p hale-ui`, `make check`, look at the pictures, commit `Cargo.lock`. Trying an unpushed `ui` there is not prepared.
+5. The others name one commit of `ui`, so a push alone changes nothing there. What to do in `center`, `apps` and `installer`:
+   [the toolkit](repositories.md#the-toolkit). Trying an unpushed `ui` there is not prepared.
 - **Tag:** `ui` for login, approval and password window, `center` and `apps` for theirs. `installer` waits for the next medium.
 
 ## Add a small app to Hale
@@ -268,7 +266,8 @@ The example is `power_profile` of the tool `sys_kde_control`. All files are in `
    `problem("…", "…", output)`: Turkish, English, what the program said. Programs are started through `w.Programs` with separate arguments,
    never through a shell. What only takes back something else has `Internal: true`.
 4. **The words** of the step in `internal/words/words.go`, at most 32 characters each, first while it runs, then afterwards:
-   `"sys_kde_control/power_profile": p("Güç ayarını değiştiriyor", "Güç ayarını değiştirdi", "Changing the power mode", "Changed the power mode"),`
+   `"sys_kde_control/power_profile": p("Güç ayarını değiştiriyor", "Güç ayarını değiştirdi",
+   "Changing the power mode", "Changed the power mode"),`
    and its group in `internal/action/kinds.go`, from which Hale Center shows what Memo may do.
 5. **Tests** in `internal/action/`. `TestEveryAction` gets a line such as
    `{kde, "power_profile", args{"profile": "power-saver"}, nil, "Güç tasarrufu açıldı", "", "", true},` whose last word says that it can be
@@ -417,7 +416,8 @@ Google Colab.
 
 The owner creates it. It is public from the first push on.
 
-1. A README, a `LICENSE`, and a `Makefile` with `build`, `check` and `install DESTDIR=… PREFIX=/usr` (contract, chapter 2).
+1. A README, a `LICENSE`, and a `Makefile` with `build`, `check` and `install DESTDIR=… PREFIX=/usr` (contract, chapter 2). `install` writes
+   below `/usr` and `/etc` only, and no file with extended attributes (`setcap`), or the build of the image stops.
 2. `image/parts.txt`: its name, at the place where its layer belongs. A later part may replace files of an earlier one.
 3. `image/release/versions.txt`: `NAME - COMMIT`, small letters and `-` only, then all 40 digits. **Without this line no tag of it counts.**
 4. `image/.github/workflows/release.yml`: its name in one of the two lines with `parts.sh` in the step *Parts*.
