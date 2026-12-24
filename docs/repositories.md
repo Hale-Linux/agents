@@ -239,13 +239,13 @@ Only what is special. The targets above are not repeated.
 ### memo-package and Memo
 
 - Patches, a newer Memo and all the rest: [memo.md](memo.md). Memo's own repository is not changed for Hale without the owner.
-- **Folders:** `patches/` Hale's changes, made for the commit in `patches/BASE`; `data/setup.json` the choices for a model;
-  `config/config.yaml` first settings; `systemd/`; `share/`; `updater/`; `tests/`.
+- **Folders:** `patches/` Hale's changes, made for the commit in `patches/BASE`, and in `patches/tests/` those to Memo's tests;
+  `data/setup.json` the choices for a model; `config/config.yaml` first settings; `systemd/`; `share/`; `updater/`; `tests/`.
 - **Installs** `/usr/lib/memo/`, `/usr/bin/memo`, `/usr/libexec/hale/hale-memo-update`, a desktop file, units.
 - **Commands:** `make build` fetches Memo at `BASE` and applies the patches, or takes `MEMO_SRC=`, a folder that has them. `make check`
   starts what was built: build first, and end any other Memo. `make patches MEMO_SRC=` and `make newer-memo MEMO_SRC=` renew the patches.
   `make release KEY= URL= OUT=` packs and signs, and uploads nothing. `make install-medium DESTDIR=` installs what the medium needs.
-- **Traps:** the release line takes Memo at the commit in `versions.txt`, not at `BASE`. Patches that fit one need not fit the other.
+- **Traps:** the release line takes Memo's newest tag, not `BASE`. Patches that fit one need not fit the other.
 
 ### image
 
@@ -432,7 +432,7 @@ tag only for what it installs itself. `installer` waits for the next medium.
 | `boot/grub/30_uefi-firmware.cfg` | bootupd | with a new Fedora; nothing compares |
 | `flathub.flatpakrepo` in `image/rootfs/etc/flatpak/remotes.d` and `installer/data` | Flathub | both have to be the same; nothing compares |
 | fonts in `brand`, `ui`, `boot`, `website` | Inter, JetBrains Mono, Schibsted Grotesk | when wanted: `ui/scripts/fonts.sh`, `make fonts` in `boot` |
-| `guard/tests/vm/machine.py`, `initramfs.py` | `ui/tests/vm` | they differ by now; look into both when one is repaired |
+| `guard/tests/vm/machine.py`, `initramfs.py` | `ui/tests/vm` | what may differ is in `own.diff` there; `make check` names more, but passes |
 
 ### What installed computers rely on
 

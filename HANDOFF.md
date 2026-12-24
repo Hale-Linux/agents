@@ -15,7 +15,7 @@ and in the [releases](https://github.com/Hale-Linux/image/releases).
 | What it is made of | [versions.txt](https://github.com/Hale-Linux/image/blob/main/release/versions.txt) |
 | How it gets out | through the release line in `image`. It has not brought out a version yet and its clock is switched off: [Open](#open), 1 |
 | Base | Fedora bootc 45, Plasma 6.8 |
-| Memo | 5.3.0 and five commits more (`7276219c`), with the 59 patches of `memo-package` |
+| Memo | 5.3.0 and five commits more (`7276219c`). Its tag `v5.3.1` waits for the next release; `memo-package` on `main` is made for it |
 | Tags | every repository but `agents` has `v0.2.1` as its first version tag; tags such as `0.2` in `image` are the numbers of Hale itself |
 | Waiting for a tag | most of the repositories. In a clone of `image`, `release/newest.sh --main release/versions.txt` lists them |
 | Waiting for a medium | `installer` and `iso` |
@@ -49,15 +49,17 @@ Hale shows in a sandbox. And the strip, the side panel, the field and the activi
 | `design` | `hale-design widget put`, `show`, `move`, `remove`, with undo; the fields for the shapes; two ready designs with widgets, `gozlemevi` and `masa` |
 | `desktop` | the program `hale-widgets` that shows them, its filter (`internal/shield`) and its data (`internal/feed`); rules and examples in `widgets/` |
 | `center` | the page *Memo* lists what widgets were allowed, and takes it back |
-| `memo-package` | patches 0061 to 0064: Memo writes widgets, looks whether they work and repairs them. For 0060 see [Open](#open), 7 |
+| `memo-package` | patches 0061 to 0064: Memo writes widgets, looks whether they work and repairs them. Its 0060 is on `main` as 0049 |
 
 Read first, on `wip`: chapter 8 of `CONTRACTS.md` in `core`; the chapter *Widgets* in the README of `desktop`; the chapters *Shapes of the
 strip and the sheets* and *look.json* in the README of `design`.
 
 **What is missing**, in the order in which it is best done:
 
-1. `main` has to go into `wip`. On 24 December the two fitted without a conflict in all but `core`, where both have changed `CONTRACTS.md`
-   (`git merge-tree --write-tree origin/main origin/wip` shows it). Whether the tests pass afterwards was not tried.
+1. `main` has to go into `wip`. On 24 December there was one conflict each in `core` (`CONTRACTS.md`), `desktop` (`Makefile`) and `center`
+   (`src/app/jobs.rs`), none in `design`; `git merge-tree --write-tree --name-only origin/main origin/wip` shows them without changing
+   anything. In `memo-package` the patches have to move as well: `main` has written its series anew. [How](#to-take-it-up). Whether the tests
+   pass afterwards was not tried.
 2. `image` knows nothing of it yet. The program `qml` of Qt draws the widgets, and no list in `image/packages/` names it. `hale-widgets`
    looks for it as `/usr/libexec/hale-qml`, `/usr/bin/qml-qt6` and `/usr/bin/qml6` (`cmd/hale-widgets/box.go`). It also needs `pactl`; look
    whether the image has it.
@@ -77,26 +79,35 @@ screen, also with the real `hale-design` (`tests/session/` in `desktop` and `des
 again (`tests/older.sh` in `design`). No commit speaks of the five together in an image, of Memo with a real model, of an update, or of a
 real computer: take these as not tested.
 
-**To take it up**, in each of the five, `core` first: `git switch wip && git merge origin/main && make check`.
+### To take it up
+
+`core` first, then `design`, `desktop` and `center`: `git switch wip && git merge origin/main && make check`. Then `memo-package`, with a
+clone of Memo beside it that has the patches of `main` ([step 1](docs/memo.md#1-a-clone-with-the-changes-in-it)):
+
+    git -C memo-package worktree add ../memo-wip origin/wip                    # the old series with its 64 patches
+    cd memo-hale && git checkout -B old 7276219c && git am --3way ../memo-wip/patches/*.patch
+    git checkout main && git cherry-pick old~4..old                            # stops at handoff.md, which stays as Memo has it:
+    git checkout --ours handoff.md && git add handoff.md && GIT_EDITOR=true git cherry-pick --continue
+    cd ../memo-package && git switch wip && git merge origin/main              # README.md: keep both; scripts/patches.sh: that of main
+    git rm patches/006[0-4]-*.patch && make patches MEMO_SRC=../memo-hale      # writes 0050 to 0053 and tests/0057
 
 ## Open
 
 The heaviest first. Each point ends with what has to be true before it is deleted here.
 
-1. **The release line has not brought out a version yet.** It was made anew and is on `main` since the evening of 24 December. A trial with
-   what was on `main` went through the whole line ([run](https://github.com/Hale-Linux/image/actions/runs/51672734608), `image` at
-   `42eeaca`), and an installed 0.2.1 took the result in Hale Center
-   ([run](https://github.com/Hale-Linux/image/actions/runs/51678091969)). Not run yet: what happens only with the tag `45`, such as the
-   issues, the second try and the lasting name of a version. ***Clock* is switched off by hand, so a tag starts nothing.** *Done when the
-   owner has let it be [switched on](docs/releases.md#hold-the-line), a tag has reached `45` by itself, and the run of `try.yml` after it was
-   green.* Then [the chapter about it](docs/releases.md#where-this-stands) goes as well.
+1. **The release line has not brought out a version yet.** It was made anew and is on `main` since the evening of 24 December. Two trials
+   with what was on `main` went through the whole line, the last one with Memo 5.3.1 and with `image` at `911a6a8`
+   ([run](https://github.com/Hale-Linux/image/actions/runs/51676529268)), and an installed 0.2.1 took the first one in Hale Center
+   ([run](https://github.com/Hale-Linux/image/actions/runs/51678091969)). Not run yet: what came to `image` after `911a6a8`, and what happens
+   only with the tag `45`, such as the issues, the second try and the lasting name of a version. ***Clock* is switched off by hand, so a tag
+   starts nothing.** *Done when the owner has let it be [switched on](docs/releases.md#hold-the-line), a tag has reached `45` by itself, and
+   the run of `try.yml` after it was green.* Then [the chapter about it](docs/releases.md#where-this-stands) goes as well.
 2. **The pictures of the ready designs on the website** (`assets/looks/`, all but `menu.webp` and `panel.webp`) show the strip as it was
    before 0.2.1. How they are made: *Build and test* in the README of `design`. *Done when the strip in them is the present one.*
 3. **Documents that are behind.** *Done when they say what is, in English and Turkish.*
    * `docs/use.md` and `docs/faq.md` of `hale` do not say that *Previous version* in the boot menu counts for one start only, and what to do
      then: [the steps](docs/troubles.md#a-computer-that-does-not-start).
    * The pictures `installer-*.webp` and `login-screen.webp` there are older than these screens.
-   * The README of `memo-package` says that the image switches on `hale-memo.service` and `hale-memo-update.timer`. It no longer does.
 4. **`wip`.** *Done when it is finished and released, or dropped. The owner decides which.*
 5. **Never tested:** a real computer; *Send* with a real phone; a sign-in to a real account up to its end; an installation beside a real
    Windows (only beside a disk that looks like one, `tooling/vm/windows-disk.sh`). There was no independent security review, and
@@ -104,9 +115,7 @@ The heaviest first. Each point ends with what has to be true before it is delete
 6. **Memo's own way of updating** is built in and does nothing, because it has neither an address nor a key: Memo comes with the image. After
    0.2.1 the image does not switch its units on, and the installer calls it only where the key is. *Done when the owner has said whether it
    stays, and if not, when it is out of every place in [this list](docs/memo.md#the-former-update-channel).*
-7. **One repair is only on `wip`:** patch 0060 of `memo-package`. On `main`, giving up the sign-in to another assistant does not stop the
-   installation of its program. *Done when it is on `main` without the patches for widgets.*
-8. **Small ones.**
+7. **Small ones.**
    * `apps` names a toolkit that does not follow the language chosen in KDE's settings; `ui` does since `51b5149`.
      [How to renew it](docs/repositories.md#the-toolkit).
    * Chapter 5 of the contract does not name `mark`, by which the engine knows the disk that a person chose. The README of `installer` does.

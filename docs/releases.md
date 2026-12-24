@@ -19,7 +19,7 @@ A commit without a tag reaches nobody. A new ISO is not needed.
 
 24 December 2026: **no Hale has come out of the line by itself yet.** 0.2 and 0.2.1 were published
 [by hand](#publish-an-image-that-was-built-elsewhere). The line was then made anew and is on `main` since that evening.
-[A trial](#a-trial-with-the-tag-test) with what was on `main` went through from the tests to `hale:test`, and an installed 0.2.1 took the
+Two [trials](#a-trial-with-the-tag-test) with what was on `main` went through from the tests to `hale:test`, and an installed 0.2.1 took the
 result in Hale Center. What happens only with the tag `45` has not run yet: *Write it down*, the issues, the second try, *Try* afterwards.
 
 ***Clock* is switched off by hand**, so **a tag starts nothing today**. `gh workflow list -R Hale-Linux/image --all` shows whether that is
@@ -49,9 +49,8 @@ failed, and one with `test`, uses up no number.
 
 | Repository | How it gets a version | Where a number is seen |
 |---|---|---|
-| `core`, `guard` | the tag; no file is changed for it | `hale --version`, `hale-guard --version`: the tag; in 0.2.1 a commit |
-| `center`, `apps`, `ui` | the tag; `version` in `Cargo.toml` stays `0.1.0` | `hale-center --version`, `hale-backup --version`: `0.1.0` |
-| `brand`, `desktop`, `theme`, `boot`, `terminal`, `design`, `tooling` | the tag | nowhere; the `1.0` in `metadata.json` is for KDE |
+| `core`, `guard`, `center`, `apps` | the tag; no file is changed for it, `version` in a `Cargo.toml` stays `0.1.0` | `hale --version`, `hale-guard --version`, `hale-center --version`, `hale-backup --version`: the tag; in 0.2.1 a commit or `0.1.0` |
+| `brand`, `desktop`, `theme`, `boot`, `terminal`, `ui`, `design`, `tooling` | the tag | nowhere; the `1.0` in `metadata.json` is for KDE |
 | `memo-package` | the tag | `/usr/lib/memo/version`: Memo's number and the time of the last commit in `memo-package` |
 | Memo | a tag in its own repository, by the owner | the same file |
 | `image` | the tag, for its content; Hale's number is another thing | `/usr/lib/os-release` |
@@ -278,8 +277,9 @@ Both workflows take `test` when no tag is given. **With `45` they reach every co
     gh workflow enable clock.yml -R Hale-Linux/image && gh workflow run clock.yml -R Hale-Linux/image     # go on
 
 For example while a bad version is looked into. It takes the owner's word. A run of the line that has begun goes on; `gh run cancel` stops
-it. `gh workflow list -R Hale-Linux/image --all` says `disabled_manually` as long as the clock is held. Do not forget the second command: it
-switches the clock on **and** winds it up, and then everything that came meanwhile is taken.
+it. `gh workflow list -R Hale-Linux/image --all` says `disabled_manually` as long as the clock is held; what it lists beside *Clock*,
+*Release*, *Publish* and *Try* is left over from branches that are gone. Do not forget the second command: it switches the clock on **and**
+winds it up, and then everything that came meanwhile is taken.
 
 ### Publish an image that was built elsewhere
 

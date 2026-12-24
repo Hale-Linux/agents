@@ -272,7 +272,7 @@ The example is `power_profile` of the tool `sys_kde_control`. All files are in `
    Memo sends in `internal/memotest/memotest.go`. An action without a line there, without words or without a group fails.
 6. **Memo's side** is a patch: [memo.md](memo.md#make-change-or-drop-a-patch). In Memo's `internal/agent/tools_os.go` the entry in
    `osToolSpecs` gets the action in `enum`, its arguments, and a phrase in the description, which is all that the model knows.
-   `memo-package/patches/0039-*.patch` is an example. In `core`, `MEMO_SOURCE=/path/to/that/clone go test ./internal/action` compares both
+   `memo-package/patches/0035-*.patch` is an example. In `core`, `MEMO_SOURCE=/path/to/that/clone go test ./internal/action` compares both
    sides; without the source the comparison is skipped.
 7. `docs/memo.md` of `hale`. The front page of the website quotes some steps by name (`moments` in `content.go`).
 - **Test:** `make check`, then the action itself on a running Hale: ask Memo for it, approve, refuse, take it back in the activity.

@@ -54,24 +54,26 @@ and the web app. `make check` fails when Memo takes more than 240 MB.
 
 ## The patches
 
-`patches/` holds 59 files made by `git format-patch`, in order, on top of the commit in `patches/BASE`. `v5.3.0-5-g7276219c` there means the
-fifth commit after the tag `v5.3.0`. The message of a patch says why Hale needs it. Read it first: `sed '/^---$/q' patches/0022-*.patch`
+`patches/` holds 49 files made by `git format-patch`, in order, on top of the commit in `patches/BASE`: Memo's tag `v5.3.1`. The message of
+a patch says why Hale needs it. Read it first: `sed '/^---$/q' patches/0022-*.patch`
+
+`patches/tests/` holds 56 more: what the same changes do to Memo's own tests, with the same titles and with numbers of their own. Nobody
+needs them to build Memo, so a test that no longer fits cannot stop a release. Memo's documents and `go.mod` stay as Memo has them.
 
 | Patches | What they do | Without them |
 |---|---|---|
-| 0001, 0002, 0015, 0017, 0020, 0033, 0034 | tools for the computer, the rules of Hale | Memo tries `sudo` and `dnf`, or only explains |
-| 0003, 0006, 0035, 0044 | steps and live activity for the desktop | the desktop cannot show what Memo does or that it waits |
+| 0001, 0002, 0015, 0017, 0020, 0031, 0032 | tools for the computer, the rules of Hale | Memo tries `sudo` and `dnf`, or only explains |
+| 0003, 0006, 0033, 0040 | steps and live activity for the desktop | the desktop cannot show what Memo does or that it waits |
 | 0004, 0005, 0018 | no update, removal or counting of its own | offers that cannot work in `/usr`, a switch for telemetry |
-| 0007, 0011, 0012, 0021 to 0025, 0027 | one Memo per person, with its own address and key | others, sandboxed apps and web pages reach it |
+| 0007, 0011, 0012, 0021 to 0026 | one Memo per person, with its own address and key | others, sandboxed apps and web pages reach it |
 | 0010, 0013, 0016 | its window in the system, reminders while it is closed | several windows, a tray icon, lost reminders |
-| 0008, 0029, 0030, 0045 | set-up while installing, the welcome | what was chosen in the installer is lost |
-| 0009, 0014, 0019, 0042, 0043 | light at rest; the engine for local models comes by itself | more memory all the time, no engine |
-| 0028, 0038, 0040, 0059 | subscriptions; Claude only through Claude Code, after a yes | no sign-in page from a service without a display |
-| 0031, 0050, 0051, 0053, 0054, 0058 | other assistants: tools through MCP, answers in chats, confined | none of that |
-| 0057 | only the company that was chosen answers | when a model fails, another company may get the chat |
-| 0039, 0041 | a design by talking or from a picture; up to 4 pictures in a message | the design cannot be changed by asking for it |
-| 0026, 0037, 0046, 0052 | Memo's own documents | nothing |
-| 0032, 0036, 0047 to 0049, 0055, 0056 | tests; since 0047 none reaches the real desktop | tests that depend on the computer |
+| 0008, 0028, 0029, 0041 | set-up while installing, the welcome | what was chosen in the installer is lost |
+| 0009, 0014, 0019, 0038, 0039 | light at rest; the engine for local models comes by itself | more memory all the time, no engine |
+| 0027, 0034, 0036, 0048, 0049 | subscriptions; Claude only through Claude Code, after a yes | no sign-in page from a service without a display |
+| 0030, 0042 to 0045, 0047 | other assistants: tools through MCP, answers in chats, confined | none of that |
+| 0046 | only the company that was chosen answers | when a model fails, another company may get the chat |
+| 0035, 0037 | a design by talking or from a picture; up to 4 pictures in a message | the design cannot be changed by asking for it |
+| `tests/` | Memo's tests; since `tests/0044` none reaches the real desktop | tests that depend on the computer |
 
 What must not change Memo on other systems depends on one of two questions, so the same source still makes the ordinary Memo:
 
@@ -84,8 +86,8 @@ What must not change Memo on other systems depends on one of two questions, so t
 A new tag in Memo's repository is enough **as long as the patches fit**. The release line of `image`
 
 1. looks every ten minutes for a tag `vN.N.N` higher than the one in `image/release/versions.txt` (`release/newest.sh`),
-2. fetches it with its whole history and applies the patches with `git am --3way` (`release/fetch.sh`). Lines that have moved are no
-   problem. What a patch writes into Memo's diary, `handoff.md`, is left out, because it never fits. A real conflict ends it with code 3,
+2. fetches it with its whole history and applies `patches/*.patch`, without those for the tests, with `git am --3way` (`release/fetch.sh`).
+   Lines that have moved are no problem. A real conflict ends it with code 3,
 3. builds `memo-package` with `MEMO_SRC` and runs its `make check`,
 4. builds, starts, signs and publishes the image: [releases.md](releases.md).
 
@@ -118,29 +120,21 @@ Steps 1 to 4 are git only and work on any computer. `memo-package` and the clone
     cd memo-hale
     git remote set-url --push origin no-push                       # nothing from here ever goes to Memo's repository
     git checkout -B main "$(cut -d' ' -f2 ../memo-package/patches/BASE)"
-    git am --3way ../memo-package/patches/*.patch                  # 59 times "Applying: …"
+    git am --3way ../memo-package/patches/*.patch ../memo-package/patches/tests/*.patch    # 105 times "Applying: …"
     git branch -f before                                           # to compare with in step 4
     cd ../memo-package
     make patches MEMO_SRC=../memo-hale && git status --short patches
 
-The last line names no file: clone and patches are the same. If it names some, look at `git diff patches` before you go on. **Do not leave
-out `git am`.** In a clone without the changes `make newer-memo` finds nothing to move, writes a new `patches/BASE` and calls every patch
-superfluous. `git restore patches` undoes that.
+The last line names no file: clone and patches are the same. If it names some, look at `git diff patches` before you go on. Many changes are
+two commits with the same title in this clone: one for the program, further up one for the tests. That is fine.
 
 ### 2. Move them
 
     make newer-memo MEMO_SRC=../memo-hale
 
-This fetches Memo's branch `main` with all tags, moves the changes onto its newest commit and writes `patches/BASE` and the patches. When it
-worked one reads `Memo v5.4.0 COMMIT` and no error after it. When it stops, go on with step 3.
-
-The release line builds the **tag** and knows only the history of the tag. If one reads `Memo v5.4.0-3-g…`, Memo's `main` is three commits
-further. Then lay the changes on the tag as well and go on with that version:
-
-    tag=v5.4.0
-    git -C ../memo-hale rebase --onto "$tag" "$(cut -d' ' -f2 patches/BASE)" main &&
-    echo "$tag $(git -C ../memo-hale rev-parse "$tag^{commit}")" > patches/BASE &&
-    make patches MEMO_SRC=../memo-hale
+This fetches Memo's tags, moves the changes onto the newest tag `vN.N.N`, the one that the release line takes, and writes `patches/BASE` and
+the patches. When it worked one reads `Memo v5.4.0 COMMIT` and no error after it. When it stops at a conflict, go on with step 3. If there is
+no newer tag, everything stays as it is: it never goes back to an older Memo.
 
 ### 3. Solve what does not fit
 
@@ -149,31 +143,24 @@ rebase is finished. In the clone:
 
     git status                                 # which files
     git show REBASE_HEAD                       # what the patch wants, with its reason
-    git log -p OLD..NEW -- FILE                # what Memo did there; OLD is the commit in patches/BASE, NEW is FETCH_HEAD
+    git log -p OLD..NEW -- FILE                # what Memo did there; OLD is the commit in patches/BASE, NEW the new tag
     git add FILE                               # after solving it
     GIT_EDITOR=true git rebase --continue      # the next one; git rebase --abort takes everything back
 
 * Above `=======` is the new Memo with the patches before this one, below it is Hale's patch. Do not take one side whole. Write the lines so
   that both Memo's change and the reason of the patch hold. When Memo has moved the code, take the change to its new place.
 * Memo does by now what the patch did: `git rebase --skip`, and tell the owner.
-* `handoff.md` holds the notes of Memo's developers. Seven patches touch it, Memo changes it all the time, and Hale needs nothing of it: the
-  line leaves these pieces out. Keep the new Memo's: `git checkout --ours handoff.md && git add handoff.md`. If nothing is left of the patch
-  then, skip it.
-* Expect most of the work in `frontend/lib/core/l10n.dart` (12 patches), `internal/app/app.go` (11), `main.go` (8), `internal/app/chat.go`
-  and `internal/webserver/server.go` (7 each).
+* Expect most of the work in `internal/app/app.go` (12 patches), `main.go` (8), `internal/app/chat.go` and `internal/webserver/server.go`
+  (7 each).
 
 ### 4. Write them and read them
 
-When `git status` in the clone no longer speaks of a rebase, the changes have moved. Write that down:
-
-* After `make newer-memo`: run it again. It sees that the changes have moved, and writes `patches/BASE` and the patches.
-* After the rebase onto the tag: the last two lines of step 2.
-* If the second `make newer-memo` stops at a commit of Memo itself, Memo's `main` has moved on in the meantime. `git rebase --abort`, then
-  the last two lines of step 2 with `tag` set to the commit below the first change: `git -C ../memo-hale rev-parse main~59` for 59 patches.
+When `git status` in the clone no longer speaks of a rebase, run `make newer-memo MEMO_SRC=../memo-hale` again. It sees that the changes
+have moved, and writes `patches/BASE` and the patches. If Memo has a still newer tag by then, it moves them on to that one.
 
 If a patch fell away or its first line changed, files with old numbers are left. The script names them
 (`no longer one of the changes, remove it: …`) and ends with an error. Then write the series anew:
-`rm patches/*.patch && make patches MEMO_SRC=../memo-hale`
+`rm patches/*.patch patches/tests/*.patch && make patches MEMO_SRC=../memo-hale`
 
     git -C ../memo-hale range-diff "$(git show HEAD:patches/BASE | cut -d' ' -f2)..before" "$(cut -d' ' -f2 patches/BASE)..main"
 
@@ -201,7 +188,8 @@ tested. This does what the release line does:
 
 Then Memo's own tests. The release line does not run them, so this is the only time:
 
-    cd /content/src/memo
+    cd /content/src/memo                                           # fetch.sh has left out the changes to the tests
+    git -c user.name=Hale -c user.email=build@localhost am --3way ../memo-package/patches/tests/*.patch
     CGO_ENABLED=1 go vet -tags sqlite_fts5 ./... && CGO_ENABLED=1 go test -tags sqlite_fts5 ./...
     cd frontend && flutter analyze --no-fatal-infos && flutter test
 
@@ -213,30 +201,33 @@ Then Memo's own tests. The release line does not run them, so this is the only t
 
 One commit on `main` of `memo-package` with `patches/` and `patches/BASE`, such as "Fit the changes to Memo 5.4.0". Report which patches
 changed, what fell away and what was tested. Then the owner decides about the tag of `memo-package`. It comes after Memo's tag: earlier the
-patches do not fit the Memo that Hale has, and wait. The branch `wip` has the same series and more on top and has to follow:
-[HANDOFF.md](../HANDOFF.md).
+patches do not fit the Memo that Hale has, and wait. The branch `wip` has patches of its own that have to follow:
+[HANDOFF.md](../HANDOFF.md#wip-widgets-and-free-shapes).
 
 ## Make, change or drop a patch
 
 In the clone of step 1. If Memo has a newer tag than `patches/BASE`, move the patches there first (steps 2 to 4): the release line lays them
-over the newest tag. Every commit on top of the base is one patch, the oldest is 0001. `BASE` stands for the commit in `patches/BASE`.
+over the newest tag. `BASE` stands for the commit in `patches/BASE`.
 
 | Task | In the clone |
 |---|---|
-| find the commit of a patch | `git log --oneline --reverse BASE..main`: line 33 is patch 0033 |
-| make a new one | change, test, `git commit`: it gets the next number |
-| change one | change, `git add`, `git commit --fixup=COMMIT`, `GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash BASE` |
-| drop one | `git rebase --onto COMMIT^ COMMIT main` |
+| find the commit of a patch | `git log --oneline --reverse BASE..main`: line 33 is patch 0033; from line 50 on come those for the tests |
+| make a new one | change, test, `git commit`, the tests with it: `make patches` takes the two apart |
+| change one | change, `git add`, `git commit --fixup=COMMIT`, `GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash BASE`. What belongs to a test goes to the commit for the tests |
+| drop one | `git rebase --onto COMMIT^ COMMIT main`, and the same with its commit for the tests |
 
-Then write the patches as in step 4, build and test as in step 5, commit in `memo-package`.
+Then `make patches MEMO_SRC=../memo-hale` in `memo-package`; if it names files to remove, write the series anew as in step 4. Build and test
+as in step 5, and commit there.
 
 * **A commit on top is a new patch.** What repairs an earlier patch belongs into that one. Fewer patches are less work with every new Memo.
 * One subject. The first line is like Memo's own (`fix(os): …`) and becomes the name of the file. The message says what was wrong for the
   person and why Hale needs the change.
-* For the code follow Memo's `AGENTS.md`: a test that fails without the change, every visible text in Turkish and English
-  (`frontend/lib/core/l10n.dart`). Its rules about pushing and about entries in `handoff.md` do not apply here.
-* Name and address of the author stand in the patch file, and the file is public. Set `user.name` and `user.email` in the clone to what is
-  meant for that.
+* For the code follow Memo's `AGENTS.md`: a test that fails without the change, every visible text in Turkish and English. Its rules about
+  pushing and about entries in `handoff.md` do not apply here.
+* **Change as few of Memo's own lines as possible.** Each one can collide with the next Memo. New things go into files of their own, the
+  words of the window into `frontend/lib/core/l10n_system.dart`, imports into a declaration of their own below Memo's. Do not indent, sort
+  or reword what is Memo's.
+* The files are public. `make patches` names the project as the sender of each, and `make check` refuses every other address in them.
 * Change what depends on it in the same release: [What must change together](#what-must-change-together). And the table of patches here.
 * Tell the owner which behaviour of Memo the patch changes or takes away. What is good for everybody the owner can take over into Memo.
 
@@ -310,9 +301,8 @@ What Memo fetches itself is another matter:
 
 Memo was once meant to be updated without a new image. The pieces are still installed, **but do nothing**: `hale-memo-update.service` starts
 only when `/usr/share/pki/hale/memo.pub` exists, and no repository has that key; no build gives it an address (`MEMO_UPDATES`);
-`hale-memo.service` starts only when `/var/lib/hale/memo` holds something. After 0.2.1 the image no longer switches them on, though the
-README of `memo-package` still says so. Computers installed with 0.2.1 or older keep them switched on, which changes nothing. Texts that
-describe the channel as working are out of date.
+`hale-memo.service` starts only when `/var/lib/hale/memo` holds something. After 0.2.1 the image no longer switches them on. Computers
+installed with 0.2.1 or older keep them switched on, which changes nothing.
 
 Do not revive it, and do not remove it on the side: both are the owner's decision. Its pieces are in `memo-package` (`updater/`, three
 units, `scripts/`, `Makefile`, tests, README), `image` (`selinux/hale.cil`, `tests/image.sh`), `installer` (step `memo`, `memo_update.rs`:
@@ -350,8 +340,9 @@ If Memo offers `dnf`, asks for permission in the chat or explains commands: the 
 **Agents that the person starts** are connected to Memo through MCP. `memo-agents.timer` runs `memo mcp follow` about once a minute. It
 fetches the agents chosen in the set-up from their makers' installers (addresses in `setup.json`) and connects every agent it finds, once.
 Whoever disconnects one is not contradicted. By hand: `memo mcp status`, `memo mcp install claude-code`, `memo mcp uninstall claude-code`,
-`memo mcp doctor`. These agents get Memo's tools, except writing to the memory, and the tools for the computer; `haled` then sees the
-agent's process, not Memo. They run with the person's rights, outside of `memo.slice`, and the guard does not watch them.
+`memo mcp doctor`. These agents get all of Memo's tools, also those that write to its memory, and the tools for the computer. What acts for
+the person, such as sending a mail, is asked for each time. `haled` sees the agent's process, not Memo. They run with the person's rights,
+outside of `memo.slice`, and the guard does not watch them.
 
 **Claude or Codex in a chat of Memo's** is something else. Memo starts the program for each answer, confined (`internal/confine`:
 bubblewrap, Landlock, seccomp). It sees `/usr`, `/etc`, a home of its own and what was attached; not the person's files, Memo's keys, the
@@ -438,7 +429,7 @@ On an installed system:
 
 | What you see | Cause and way out |
 |---|---|
-| all patches are `no longer one of the changes` | the clone has none: `git restore patches`, [step 1](#1-a-clone-with-the-changes-in-it) |
+| `… does not have the changes`, `… has none of the changes in patches/` | the clone has none: [step 1](#1-a-clone-with-the-changes-in-it) |
 | `… has changes that are not committed, or a rebase that is not finished` | finish or abort the rebase in the clone |
 | `make build` says `patch does not apply` | `patches/BASE` and the patches are not from the same run: write both anew |
 | the checksum of CLIProxyAPI is wrong | never skip it. Look at `internal/cliproxy/PINNED.txt` in Memo and tell the owner |
