@@ -23,7 +23,7 @@ This page says how to work on that. Two things it does not repeat: the README of
 |---|---|
 | what Memo does for everybody | Memo's repository, only with the owner |
 | what Memo does only in Hale | a patch: [Make, change or drop a patch](#make-change-or-drop-a-patch) |
-| choices, words, companies and models of the set-up | `memo-package/data/setup.json`, then its copy `installer/data/memo.json` |
+| choices, words, companies and models of the set-up | `memo-package/data/setup.json`, then `make choices` in `installer` |
 | the first settings of a new person | `memo-package/config/config.yaml` |
 | how Memo is started, how much it may use; launcher, icon | `memo-package/systemd/`, `share/`; what is on: the presets in `image` |
 | what Memo may do to the system | `core`, contract first: [changes.md](changes.md#add-an-action-for-the-assistant) |
@@ -47,7 +47,8 @@ This needs Go, a C compiler, GTK 3 and Flutter, as `tooling/colab/toolchains.sh`
 * **`medium-setup`**, a small program that can only sign in and fetch the engine. It goes onto the installation medium as
   `/usr/lib/memo/setup`, not into the image.
 
-`/usr/lib/memo/version` is Memo's version and the time of the build, such as `5.3.0.202612241130`. **Left out on purpose:** the engine for
+`/usr/lib/memo/version` is Memo's version and a time, such as `5.3.0.202612241130`: that of the build, or of the last commit in
+`memo-package` when `parts.sh` or the release line builds. **Left out on purpose:** the engine for
 models on this computer and for speech (llama.cpp and whisper.cpp, about 500 MB, fetched later), the models, browser control, the tray icon
 and the web app. `make check` fails when Memo takes more than 240 MB.
 
@@ -80,11 +81,11 @@ What must not change Memo on other systems depends on one of two questions, so t
 
 ## A new Memo
 
-A new tag in Memo's repository is enough **as long as the patches fit**. Every quarter of an hour `image/.github/workflows/release.yml`
+A new tag in Memo's repository is enough **as long as the patches fit**. The release line of `image`
 
-1. looks for a tag `vN.N.N` higher than the one in `image/release/versions.txt` (`release/newest.sh`),
+1. looks every ten minutes for a tag `vN.N.N` higher than the one in `image/release/versions.txt` (`release/newest.sh`),
 2. fetches it with its whole history and applies the patches with `git am --3way` (`release/fetch.sh`). Lines that have moved are no
-   problem; a real conflict ends it with code 3,
+   problem. What a patch writes into Memo's diary, `handoff.md`, is left out, because it never fits. A real conflict ends it with code 3,
 3. builds `memo-package` with `MEMO_SRC` and runs its `make check`,
 4. builds, starts, signs and publishes the image: [releases.md](releases.md).
 
@@ -94,14 +95,11 @@ here and may be older than the published Memo, which stands in `versions.txt`.
 | What happens | Result |
 |---|---|
 | everything fits, the tests pass | published; the notes name Memo's commits |
-| a patch does not fit, nothing else is new | **nothing is published.** Issue in `image`: "Hale N was not published (…)" |
-| a patch does not fit, another repository is new as well | published with the Memo before. Issue: "The newest Memo is not in Hale N (…)" |
-| the patches of a new `memo-package` do not fit the published Memo | nothing is published, for no repository |
-| everything fits, but a build or a test fails | nothing is published |
+| a new Memo and the patches do not fit each other | one of them waits (`release/together.sh`), and Hale keeps what it has of it. An issue in `image` says which one, and names the first patch that does not fit: *Memo v5.4.0 does not fit Hale's changes v0.2.1; Memo waits*, or *; the changes wait*, or *; both wait* |
+| everything fits, but a build or a test fails | nothing is published: *Hale N was not published (…)* |
 
-The issue "The newest Memo is not in …" names the patch. The other one holds only the link to the run: there the step *Fetch the sources*
-says `The new Memo does not fit:` and the subject of the patch. The same versions are not tried again while the issue is open. The way out
-is a repair in `memo-package` and, with the owner's word, a new tag there. That one is tried by itself.
+What waits is not tried again until one of the two has a newer tag, and everything else goes on without it. The way out is a repair in
+`memo-package` and, with the owner's word, a new tag there. The issue is closed when both are in a published Hale.
 
 **Look ahead.** Whether the patches fit, without building anything and just as the line does it, also before Memo has its tag:
 
@@ -158,8 +156,9 @@ rebase is finished. In the clone:
 * Above `=======` is the new Memo with the patches before this one, below it is Hale's patch. Do not take one side whole. Write the lines so
   that both Memo's change and the reason of the patch hold. When Memo has moved the code, take the change to its new place.
 * Memo does by now what the patch did: `git rebase --skip`, and tell the owner.
-* `handoff.md` holds the notes of Memo's developers. Seven patches touch it, Memo changes it all the time, and Hale needs nothing of it.
-  Keep the new Memo's: `git checkout --ours handoff.md && git add handoff.md`. If nothing is left of the patch then, skip it.
+* `handoff.md` holds the notes of Memo's developers. Seven patches touch it, Memo changes it all the time, and Hale needs nothing of it: the
+  line leaves these pieces out. Keep the new Memo's: `git checkout --ours handoff.md && git add handoff.md`. If nothing is left of the patch
+  then, skip it.
 * Expect most of the work in `frontend/lib/core/l10n.dart` (12 patches), `internal/app/app.go` (11), `main.go` (8), `internal/app/chat.go`
   and `internal/webserver/server.go` (7 each).
 
@@ -213,8 +212,8 @@ Then Memo's own tests. The release line does not run them, so this is the only t
 ### 6. Hand it in
 
 One commit on `main` of `memo-package` with `patches/` and `patches/BASE`, such as "Fit the changes to Memo 5.4.0". Report which patches
-changed, what fell away and what was tested. Then the owner decides about the tag of `memo-package`. It comes **after** Memo's tag:
-otherwise the line lays the new patches over the old Memo. The branch `wip` has the same series and more on top and has to follow:
+changed, what fell away and what was tested. Then the owner decides about the tag of `memo-package`. It comes after Memo's tag: earlier the
+patches do not fit the Memo that Hale has, and wait. The branch `wip` has the same series and more on top and has to follow:
 [HANDOFF.md](../HANDOFF.md).
 
 ## Make, change or drop a patch
@@ -251,7 +250,7 @@ As the person, never as root. Each person who is logged in has a Memo of their o
 | `memo.service` | `/usr/lib/memo/memo-backend --headless`. `hale-session` and `memo gui` start it too when it is needed |
 | `memo.slice` | Memo, a local model, every command. The person's own programs come first; above 60% of the memory it is slowed down |
 | `memo-agents.timer`, `.service` | connect other agents: [Other assistants](#other-assistants) |
-| `hale-memo.service`, `hale-memo-update.*` | of the system; do nothing: [The former update channel](#the-former-update-channel) |
+| `hale-memo.service`, `hale-memo-update.*` | of the system; not switched on, do nothing: [The former update channel](#the-former-update-channel) |
 
 * `memo.service` has `NoNewPrivileges=yes`: nothing below Memo can become root, not even with a password. It must stay. Do not add
   `RestrictNamespaces=` or `AmbientCapabilities=` either: then other assistants could not be confined, and `image/tests/image.sh` refuses
@@ -286,10 +285,10 @@ sign in, as they are now (which ones are offered, in which order and with which 
 * Memo's settings offer more: a Google account (Antigravity) through CLIProxyAPI, other providers, an address of one's own.
 
 **`data/setup.json`** holds all of this. Memo's set-up and its welcome read it in the image, so a change arrives with an update. The
-installer has a **copy** built in, `installer/data/memo.json`: a change there needs a new medium ([iso.md](iso.md)). No test compares the
-two. `diff` shows one line today, the field `agent` of Claude, which the installer does not read. Media that are out there send the ids they
-know to the newest Memo. So do not rename or remove an id without need: an unknown one is refused, and the person has to choose again in the
-welcome.
+installer has a **copy** built in, `installer/data/memo.json`: a change there needs a new medium ([iso.md](iso.md)). With both repositories
+side by side `make check` in `installer` fails when the two differ, and `make choices` takes the new one over. Media that are out there send
+the ids they know to the newest Memo. So do not rename or remove an id without need: an unknown one is refused, and the person has to choose
+again in the welcome.
 
 **`config/config.yaml`** is copied once, when a person has no settings yet. From then on every setting stands in their own file. A changed
 first setting, or a new default in Memo itself, therefore **does not reach people who already have Memo**.
@@ -309,14 +308,16 @@ What Memo fetches itself is another matter:
 
 ### The former update channel
 
-Memo was once meant to be updated without a new image. The pieces are still installed and switched on, **but do nothing**:
-`hale-memo-update.service` starts only when `/usr/share/pki/hale/memo.pub` exists, and no repository has that key; no build gives it an
-address (`MEMO_UPDATES`); `hale-memo.service` starts only when `/var/lib/hale/memo` holds something. Texts that describe it as working are
-out of date.
+Memo was once meant to be updated without a new image. The pieces are still installed, **but do nothing**: `hale-memo-update.service` starts
+only when `/usr/share/pki/hale/memo.pub` exists, and no repository has that key; no build gives it an address (`MEMO_UPDATES`);
+`hale-memo.service` starts only when `/var/lib/hale/memo` holds something. After 0.2.1 the image no longer switches them on, though the
+README of `memo-package` still says so. Computers installed with 0.2.1 or older keep them switched on, which changes nothing. Texts that
+describe the channel as working are out of date.
 
 Do not revive it, and do not remove it on the side: both are the owner's decision. Its pieces are in `memo-package` (`updater/`, three
-units, `scripts/`, `Makefile`, tests, README), `image` (system preset, `selinux/hale.cil`, `tests/image.sh`), `installer` (step `memo`,
-`memo_update.rs`: it is told that the Memo of the image stays and goes on, also when the program is missing) and chapter 5 of the contract.
+units, `scripts/`, `Makefile`, tests, README), `image` (`selinux/hale.cil`, `tests/image.sh`), `installer` (step `memo`, `memo_update.rs`:
+it asks only when the new system has that key) and chapter 5 of the contract. Media up to 0.2.1 call the program in every new system and go
+on when it fetches nothing or is missing.
 
 ## Asking the system
 
@@ -367,7 +368,7 @@ loosen the confinement to make something work.
 | a tool or an action | contract 3.1 and 3.2, `haled`, `core/internal/memotest/memotest.go` with every request of Memo |
 | which assistants there are | `core/internal/engine/engine.go`, contract 3.4 and 4 |
 | `address`, `token`, `memo gui`, `setup` | contract 5 to 7, `core/internal/session`, `core/internal/firstboot`, `installer` |
-| `data/setup.json` | `installer/data/memo.json` |
+| `data/setup.json` | `make choices` in `installer` |
 | the tools for the design | `design`, contract 8 |
 | `/usr/lib/memo`, names of the units | `core/internal/origin`, `guard` (`who.h`), `image` (presets, tests), `tooling/colab/publish-image.sh` |
 | a library that Memo or the engine needs | `image/packages/system.txt`, `image/tests/image.sh` |
@@ -403,8 +404,8 @@ Memo has to start with 4 GB of memory, without internet and without an account.
 | an installed Hale with `free` | real answers. What is written goes to Kilo: nothing private |
 
 A pretend model comes with Memo's source and does what the question says. Build it (`go build ./cmd/fakeprovider`, small and without cgo)
-and start it on the computer on which the [virtual machine](testing.md#test-machines) runs: `./fakeprovider -log requests.jsonl`. It listens on
-127.0.0.1:4959. In a terminal inside the machine, which reaches that computer as 10.0.2.2:
+and start it on the computer on which the [virtual machine](testing.md#test-machines) runs: `./fakeprovider -log requests.jsonl`. It
+listens on 127.0.0.1:4959. In a terminal inside the machine, which reaches that computer as 10.0.2.2:
 
     systemctl --user start memo.service
     memo provider add --type custom --name Pretend --base-url http://10.0.2.2:4959/v1 --model fake-chat --key none --activate

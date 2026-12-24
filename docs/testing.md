@@ -29,9 +29,10 @@ fails: [troubles.md](troubles.md).
 | `memo-package`, a patch, a new Memo | `make build check` there; the image (4); on a test machine: open Memo, ask, approve something |
 | `image`: packages, services, SELinux, settings | the image (4), an installation (5) **and** an update (6): services and `/etc` behave differently in the two |
 | `image/release`, workflows | `bash tests/release.sh` in `image`; a run with the tag `test` (4) |
-| `tooling` | `make check`; `bash -n vm/*.sh`, which the check does not do; then use the script you changed |
+| `tooling` | `make check`, which only reads the scripts; then use the one you changed |
 | `installer` | pictures; `play.py` (3); then a **new medium** ([iso.md](iso.md)), because only that brings a changed installer, and an installation (5) |
 | `iso` | a new medium, `bash iso/tests/iso.sh FILE.iso`, an installation with `-offline`, with `-bios` and with `-secureboot` |
+| something that [old media](iso.md#what-must-not-change-in-the-image) rely on | an old small medium with `hale:test` as the [`source`](#other-images) of the plan; after the release the workflow [*Try*](#on-github-try) |
 | the website, documents in `hale` | `go test .` in the website's repository, with `hale` beside it: it finds broken links in both languages |
 
 ## The levels
@@ -41,14 +42,13 @@ fails: [troubles.md](troubles.md).
 | 1. The part | `make check` in the repository | its compilers; no root | how it looks, whether it fits the others |
 | 2. What it looks like | pictures of the tests; scenes without a screen | for the scenes Plasma, KWin, bubblewrap | graphics cards, real services |
 | 3. On a real kernel | `make vm…`, `make starts`, `play.py` | QEMU (no KVM) and an unpacked image | the whole system together |
-| 4. The image | *Release* on GitHub with the tag `test` | the right to start workflows | login, Memo, an update |
+| 4. The image | *Release* on GitHub with the tag `test` | the right to start workflows | login, Memo, how it looks, Hale Center |
 | 5. An installation | `tooling/vm/test-install.sh` | KVM, QEMU, OVMF, a medium | real hardware, the pages of the installer |
-| 6. An update | 5 with the older image, then the newer one | two images | the signature, unless the image comes from `ghcr.io` |
+| 6. An update | 5 with the older image, then `tooling/vm/test-update.sh`; on GitHub [*Try*](#on-github-try) | two images | the signature, unless the image comes from `ghcr.io` |
 | 7. The installed system | `tooling/vm/check-system.sh` inside | a root shell in it | whether it looks right |
 
-Times that are known, from GitHub's machines on 24 December 2026, in minutes: a full run of *Release* 41, *Publish* 2 to 7, making a medium 4
-to 6, an installation (5) 3 to 4, an update with its checks (6) 4. The others were never measured. Workflows that do 5 and 6 by themselves
-are on the branch `try`, not on `main`: [HANDOFF.md](../HANDOFF.md#open), point 1.
+Times that are known, from GitHub's machines on 24 December 2026, in minutes: a full run of *Release* 27, *Publish* 2 to 7, *Try* 10,
+making a medium 4 to 6, an installation (5) 3 to 4, an update with its checks (6) 4. The others were never measured.
 
 ## 1. The part: `make check`
 
@@ -61,17 +61,17 @@ Read the output for them:
 | Repository | Needs | Left out without failing |
 |---|---|---|
 | all; `brand` and `tooling` nothing more | Go 1.27, or Rust 1.90 with rustfmt and clippy; the internet the first time, for modules and crates | |
-| `design` | `../theme`: it fails without that folder | the comparison with `../desktop`, and with `kreadconfig6` |
+| `design` | `../theme`: it fails without that folder | the comparison with `../brand`, `../terminal` and `../desktop`, and with `kreadconfig6` |
 | `boot` | | the syntax of the menu, without `grub-script-check` |
 | `core` | a C compiler, for the race detector | `staticcheck`; single tests without `dbus-daemon`, without root, without the source of Memo in `../memo` |
 | `guard` | clang, `llvm-strip`, a C compiler | `staticcheck` |
 | `desktop` | Qt 6.12 with `qmllint`, `qmltestrunner` and `qsb`; Plasma 6.8's QML modules; `dbus-run-session` | all scenes, when `bwrap`, `dbus-daemon`, KWin or Plasma is missing |
 | `theme` | `qmllint` with Plasma's modules | whether every setting is known to a program: only with `HALE_TREE=/unpacked/system` |
 | `terminal` | | the tests in a real fish, without fish 4.3 (`HALE_FISH=/path/to/fish`) |
-| `ui` | headers of libinput, libudev, libxkbcommon, libseat and PAM | tokens that differ from `../brand` are only a `note:` |
+| `ui` | headers of libinput, libudev, libxkbcommon, libseat and PAM | the comparison with `../brand` |
 | `center` | headers of libxkbcommon; `dbus-daemon` | |
 | `apps` | headers of libxkbcommon; `dbus-daemon`; `python3` | desktop files, units, and the page of Send without `node` |
-| `installer` | headers of libinput, libudev and libxkbcommon | tests that need the internet: `cargo test -- --ignored` |
+| `installer` | headers of libinput, libudev and libxkbcommon | the comparison with `../memo-package`; tests that need the internet: `cargo test -- --ignored` |
 | `memo-package` | `make build` **before** it (Flutter, GTK 3, internet); no other Memo running | tests with two people, unless root |
 
 * `HALE_LINT=optional make check` lets `desktop` and `theme` pass without Qt's tools. The QML is then **not** checked: say so in the report.
@@ -135,29 +135,27 @@ Small machines in QEMU, without KVM, so they also run on Google Colab. They need
 | `installer` | `python3 crates/hale-installer/tests/vm/play.py`, explained at its top | the pages of the installer with the keyboard alone; the engine is played |
 
 `ui` also needs `python3` with Pillow. Pictures and logs: `tests/out` in `ui`, `build/starts` in `boot`. `make desktop TREE=…` in `ui` and
-`center` and the scenes of `theme` run in the KWin of the tree. They expect the scripts of `tooling/colab` in `/content/scripts`, and nothing
-makes that folder. Once, on the build machine:
+`center` and the scenes of `theme` run in the KWin of the tree, on the build machine, with the scripts in `/content/src/tooling/colab`. They
+need a message bus that `shot.sh` fetches when it runs for the first time, so begin with a picture of the desktop:
 
-    ln -s /content/src/tooling/colab /content/scripts
-    bash /content/scripts/shot.sh -r /content/ram/image /content/out/desktop.png    # a picture of the desktop; also fetches a message bus
+    bash /content/src/tooling/colab/shot.sh -r /content/ram/image /content/out/desktop.png
 
 ## 4. The image
 
-A whole image that reaches nobody:
+A whole image that reaches nobody, from what is on `main` in every repository, tagged or not:
 
-    gh workflow run release.yml -R Hale-Linux/image -f tag=test -f anyway=true
+    gh workflow run release.yml -R Hale-Linux/image -f tag=test -f main=true
     gh run list -R Hale-Linux/image -w release.yml -L 3
     gh run watch RUN -R Hale-Linux/image --exit-status
 
-* **Always write `-f tag=test`.** Without it the tag is `45`, and that reaches every computer.
-* `anyway=true` builds although no tag is new. Without it the run is green and may have built nothing.
-* It takes the **newest tags**, not the newest commits. To try commits without a tag, build on a Colab machine:
-  [building](https://github.com/Hale-Linux/hale/blob/main/docs/building.md).
-* It builds everything, runs the tests of Memo and of the image, installs the image into a disk file and starts it once. What passes is
-  published as `ghcr.io/hale-linux/hale:test`, signed like every release. The number inside is the one the next release would get.
-* It does not log in, does not set Memo up, and does not update an older system.
-* When it fails, read [troubles.md](troubles.md#a-failed-release-run). **On 24 December 2026 no run gets through to the end**, and so none
-  publishes `test`: [where this stands](releases.md#where-this-stands). Everything before the step *Start it* can be tried all the same.
+* `-f anyway=true` in place of `main=true` takes the newest tags, with today's packages of Fedora. With neither only new tags are built, and
+  when there is none the run is green and has built nothing.
+* What is only on another branch is built on a Colab machine: [building](https://github.com/Hale-Linux/hale/blob/main/docs/building.md).
+* It runs `make check` of every repository that changed, builds everything, runs the tests of Memo and of the image, installs the image into
+  a file, starts it, and lets the published Hale take it as an update. What passes is published as `ghcr.io/hale-linux/hale:test`, signed
+  like every release. The number inside is the one the next release would get.
+* Nobody logs in, sets Memo up or sees the screen.
+* When it fails: [troubles.md](troubles.md#a-failed-release-run). More about trials: [releases.md](releases.md#a-trial-with-the-tag-test).
 
 Without publishing, on the build machine: `build-image.sh` runs `image/tests/image.sh` and bootc's own checks. They passed when it says
 `all checks passed` and `lint exit code: 0`. `python3 tooling/colab/compare-images.py OLD NEW` shows which files make two OCI layouts differ,
@@ -171,7 +169,7 @@ looks in no other place: where a distribution has them elsewhere, make links the
 `/usr/share/OVMF`). The scripts in `vm/` also need `jq` and `python3`.
 
     cd tooling && make build                              # needs Go; makes build/hale-vm and build/hale-registry
-    mkdir -p ~/.cache/hale/iso ~/.cache/hale/vm           # test-install.sh fails when the second one is missing
+    mkdir -p ~/.cache/hale/iso                            # for the media
 
 `build/hale-vm [-n NAME] COMMAND`; without `-n` the name is `hale`. What belongs to a machine is in `~/.cache/hale/vm/NAME/`.
 
@@ -226,29 +224,22 @@ Looked at the pictures of the page in both languages, day and night. Tried with 
 
 ## Example: an installation
 
-**The medium** is `~/.cache/hale/iso/hale-full.iso` (large, carries the system) or `hale.iso` there (small, fetches it). On 24 December 2026
-neither has a public address: ask the owner for the file, or make one ([iso.md](iso.md)).
+**The medium** is `~/.cache/hale/iso/hale-full.iso` (large, carries the system) or `hale.iso` there (small, fetches it). The website offers
+none yet. The large one of 0.2.1 lies at the address that `image/.github/workflows/try.yml` has as the default of `medium`; fetch it with
+`curl -fL -o`. Others: ask the owner, or make one ([iso.md](iso.md)).
 
 **The plan** is what the pages of the installer would have asked:
-[contract, chapter 5](https://github.com/Hale-Linux/core/blob/main/CONTRACTS.md#5-installer). This one is complete and valid. Save it outside
-of the repositories, here as `~/.cache/hale/plan.json`:
+[contract, chapter 5](https://github.com/Hale-Linux/core/blob/main/CONTRACTS.md#5-installer). Two are ready, `vm/plans/tr.json` and
+`vm/plans/en.json`: the whole disk, the person `deniz` with the password `hale1234`, Memo for later, no apps. For another one make a copy
+outside of the repositories and change what you need:
 
-```json
-{
-  "version": 1, "language": "tr", "locale": "tr_TR.UTF-8", "timezone": "Europe/Istanbul",
-  "keyboard": { "layout": "tr", "variant": "" },
-  "disk": { "mode": "erase", "path": "/dev/vda", "start": 0, "size": 0, "encrypt": false, "passphrase": "" },
-  "user": { "name": "test", "full_name": "Test", "password": "deneme123", "autologin": false, "picture": "tutulma" },
-  "look": "night", "hostname": "hale", "apps": ["org.mozilla.firefox"], "memo": { "mode": "later" },
-  "image": { "source": "docker://ghcr.io/hale-linux/hale:45", "target": "ghcr.io/hale-linux/hale:45", "insecure": false }
-}
-```
+    jq '.apps = ["org.mozilla.firefox"] | .look = "night"' vm/plans/tr.json > ~/.cache/hale/plan.json
 
 | Field | Allowed |
 |---|---|
 | `language`, `locale`, `timezone`, `keyboard` | `tr` or `en`; `xx_YY.UTF-8`; a zone that exists; names of xkb. For English: `en`, `en_US.UTF-8`, layout `us` |
 | `disk.mode`, `path` | `erase` takes the whole disk; `alongside` takes free space (only UEFI and GPT), and with `start` and `size` 0 the script takes the largest one. The disk of `hale-vm` is always `/dev/vda` |
-| `disk.mark` | **needed, and not in the plan above:** `probe` gives each disk a mark, and the engine refuses a plan with another one or none. `test-install.sh` fills it in. The contract does not name it yet |
+| `disk.mark` | **needed, and not in these plans:** `probe` gives each disk a mark, and the engine refuses a plan with another one or none. `test-install.sh` fills it in. The contract does not name it yet |
 | `disk.encrypt`, `passphrase` | with `true` a passphrase of 8 to 128 plain ASCII characters |
 | `user.name` | begins with a letter, then `a-z 0-9 - _`, at most 31, no name of the system |
 | `user.password`, `picture` | 6 to 256 characters (these are the same keys on both layouts); a name from `/usr/share/hale/avatars` |
@@ -263,12 +254,13 @@ of the repositories, here as `~/.cache/hale/plan.json`:
 **Run it.** Nobody has to click. A disk of the same name is deleted without a question:
 
     cd tooling
-    bash vm/test-install.sh -i ~/.cache/hale/iso/hale-full.iso ~/.cache/hale/plan.json -offline
+    bash vm/test-install.sh -i ~/.cache/hale/iso/hale-full.iso vm/plans/tr.json -offline
 
 It copies the medium, starts it with a root shell, gives the plan to `hale-install check` and `run`, and then starts the disk alone:
 
 ```text
 == starting the medium (1s)
+{"newest":"offline","bytes":null}
 {"source":"…","target":"ghcr.io/hale-linux/hale:45","insecure":true}
 {"firmware":"uefi","secure_boot":false,"memory_mb":…,"disks":[{"path":"/dev/vda","size":…,"usable":true,…}]}
 {"mode":"erase","path":"/dev/vda",…,"mark":"…"}
@@ -283,9 +275,11 @@ started; an encrypted disk now waits for its passphrase
 
 It gives up after 25 minutes. When a step fails it prints the error of the engine and the end of its log; the medium keeps running.
 
-* The **large** medium installs the image it carries, whatever `image` says in the plan. The pages would also ask for a newer one, the script
-  not.
-* The **small** medium installs the plan's `source`. It needs the network, so not `-offline`.
+* The **large** medium asks the registry for a newer system, as the pages do, and says so in the second line: `newer`, `same`, or `unknown`
+  when no answer came within 20 seconds. It installs the newer one, and with `-offline` the one it carries. The `image` of the plan is
+  replaced.
+* The **small** medium installs the `source` of the plan, so it needs the network. In the two plans that is a `hale-registry` on this
+  computer; for the published system change the plan as in the [next example](#example-an-update).
 * Before the plan: `-n NAME` (otherwise `install`), `-m MiB`, `-d SIZE`, `-i ISO`, `-p SCRIPT`. After it, for the medium and for the
   installed disk: `-bios`, `-secureboot`, `-offline`.
 * `-secureboot` needs firmware with keys. When that is missing, the error shows the command that makes it, once.
@@ -300,7 +294,7 @@ It gives up after 25 minutes. When a step fails it prints the error of the engin
     vm() { build/hale-vm -n install "$@"; }
     vm sh -t 300 'systemctl is-system-running --wait'     # "running"
     vm shot login.png                                     # look at it: the name, and the field for the password
-    vm type deneme123; vm key enter; sleep 40; vm shot desktop.png
+    vm type hale1234; vm key enter; sleep 40; vm shot desktop.png
 
 Then [check the system](#check-systemsh). To start the same disk again, with another screen for example, switch it off cleanly and use
 `vm start -disk ~/.cache/hale/vm/install.qcow2 -size 1366x768`. At the end:
@@ -308,74 +302,85 @@ Then [check the system](#check-systemsh). To start the same disk again, with ano
 
 ## Example: an update
 
+`vm/test-update.sh` takes an update as a person does: it logs in, opens Hale Center from the field, looks for the new version, approves it,
+restarts and logs in again. Then it looks whether the files of the person and the way back are there, and runs `check-system.sh`. The usual
+case is an older large medium and the published version:
+
+    cd tooling
+    bash vm/test-install.sh -i ~/.cache/hale/iso/hale-full.iso vm/plans/tr.json -offline      # installs what the medium carries
+    build/hale-vm -n install stop 30
+    build/hale-vm -n install start -mem 3072 -disk ~/.cache/hale/vm/install.qcow2             # with internet from here on
+    bash vm/test-update.sh -o shots deniz hale1234 0.2.2                                      # the number that has to run at the end
+
+It passed when it ends with `all checks passed`. **Look at the pictures in `shots` as well**, one for each step. `waited in vain for …`
+names what did not come, and the last picture shows the screen at that moment. If the wanted version runs already, it says so and only
+checks.
+
+### On GitHub: *Try*
+
+    gh workflow run try.yml -R Hale-Linux/image -f tag=test           # before a release: the image of the last trial
+    gh workflow run try.yml -R Hale-Linux/image                       # after one; with -f medium=https://… another medium
+
+does the same on GitHub's machines in about ten minutes. Nobody else notices anything of it. The pictures are in the artifacts `try-…` for
+14 days. **With `tag=test`** an installed 0.2.1 is told to follow `hale:test` and takes the last
+[trial](releases.md#a-trial-with-the-tag-test) in Hale Center, signature included. Without it there are three jobs: `update` takes the
+published version, `newest` installs it at once with internet, `english` installs without internet in English. The release line starts these
+after each version. While a medium carries the published version, `update` has nothing to do and says so.
+
+### Other images
+
 **The signature rule.** `/usr/share/containers/policy.json` (made from `image/signing/policy.jq`) takes an image from `ghcr.io/hale-linux`
 only with Hale's signature, whatever its tag. Every other address is taken without one. Three ways, and none weakens the rule:
 
 | | From | To | Signature | Good for |
 |---|---|---|---|---|
-| A | the published version | the tag `test`, from [level 4](#4-the-image) | checked | today's packages of Fedora, `release/`, the way itself |
+| A | what a medium has installed | the tag `test`, from [level 4](#4-the-image) | checked | what is not released yet |
 | B | an image on this computer | another one; `hale-registry` serves both under an address of its own | not checked | what was built and not published |
-| C | an older published version | the published version | checked | the way itself, without building anything |
+| C | an older published version | the published version | checked | without a large medium that is old enough |
 
 **Not possible, and not to be made possible:** an unsigned image under `ghcr.io/hale-linux`; signing without the key; an exception or another
 key in the rule. A test that passes only with a changed rule has tested nothing.
 
-Take the small medium: only there the `image` of the plan counts. From `source` it is installed, and `target` is the address the machine
-follows afterwards. The new image has to be made after the old one, because Hale takes no older one by itself.
+**A** is the example above with one step more. When the login screen is there, and before `test-update.sh`, tell the machine to follow the
+trial, as *Try* does. That downloads nothing; Hale Center finds the new version as it does for everybody:
 
-| | `source` | `target` | `insecure` |
-|---|---|---|---|
-| A | `docker://ghcr.io/hale-linux/hale:45` | `ghcr.io/hale-linux/hale:test` | `false` |
-| B | `docker://10.0.2.2:5000/hale-linux/hale:45` | `10.0.2.2:5000/hale-linux/hale:45` | `true` |
-| C | `docker://ghcr.io/hale-linux/hale@sha256:…` | `ghcr.io/hale-linux/hale:45` | `false` |
+    vm() { build/hale-vm -n install "$@"; }
+    vm sh "echo $(gzip -9 < ../image/release/follow.sh | base64 -w0) | base64 -d | gunzip > /run/follow; bash /run/follow test"
+    skopeo inspect docker://ghcr.io/hale-linux/hale:test | jq '.Labels["org.opencontainers.image.version"]'       # the number to wait for
 
-* **A:** how old both are says
-  `skopeo inspect docker://ghcr.io/hale-linux/hale:test | jq '.Created, .Labels["org.opencontainers.image.version"]'`, and the same with
-  `:45`. On 24 December 2026 `test` was the older one.
-* **B:** the new image is `/content/out/oci` of a build machine, or the artifact `oci` of a run whose job `build` passed, kept for one day:
+**B and C** take the small medium: only there the `image` of the plan counts. From `source` it is installed, and `target` is the address the
+machine follows afterwards. The new image has to be made after the old one, because Hale takes no older one by itself.
+
+* **B:** `source` is `docker://10.0.2.2:5000/hale-linux/hale:45`, `target` the same without `docker://`, `insecure` is `true`. The new image
+  is `/content/out/oci` of a build machine, or the artifact `oci` of a run whose job `build` passed, kept for one day:
   `gh run download RUN -R Hale-Linux/image -n oci -D ~/.cache/hale/oci-new`. The folder holds `index.json`. For the old one, in `tooling`:
 
       skopeo copy docker://ghcr.io/hale-linux/hale:45 oci:$HOME/.cache/hale/oci-old:hale        # the published version, about 1.5 GB
       build/hale-registry hale-linux/hale=$HOME/.cache/hale/oci-old                             # keeps running: go on in a second terminal
 
-* **C:** the run that published a version has its digest in the log: `gh run view RUN -R Hale-Linux/image --log | grep 'published sha256'`.
-  0.2 is `sha256:6a91c67ca408434198e40ac4af697736e5b455f1b646d9f1d51c751d817d7a9a`.
+* **C:** `source` is `docker://ghcr.io/hale-linux/hale:0.2.2`, or for versions without such a name `…/hale@sha256:…`: the run that published
+  it has the digest in its log (`gh run view RUN -R Hale-Linux/image --log | grep 'published sha256'`). 0.2 is
+  `sha256:6a91c67ca408434198e40ac4af697736e5b455f1b646d9f1d51c751d817d7a9a`.
 
-The steps, in `tooling`. On 24 December 2026 C passed, from 0.2 to 0.2.1, with a large medium that carried 0.2. With the small medium A and C
-were not tried yet; they are read from the code.
+The steps, in `tooling`. With the small medium they were not tried yet; they are read from the code.
 
-1. `vm() { build/hale-vm -n update "$@"; }` and `bash vm/test-install.sh -n update ~/.cache/hale/plan.json`.
-2. Only B: let this one machine fetch from here without TLS. The `insecure` of the plan counts only on the medium.
+1. The plan with its `image`, and the installation. Here it is the published version; for B and C take the values above:
+
+       jq '.image = {source: "docker://ghcr.io/hale-linux/hale:45", target: "ghcr.io/hale-linux/hale:45", insecure: false}' \
+           vm/plans/tr.json > ~/.cache/hale/plan.json
+       bash vm/test-install.sh -n update ~/.cache/hale/plan.json; vm() { build/hale-vm -n update "$@"; }
+
+2. Only B: let this one machine fetch from here without TLS. The `insecure` of the plan counts only on the medium. Then end `hale-registry`
+   and start it with the new image **under the same name**: `build/hale-registry hale-linux/hale=$HOME/.cache/hale/oci-new`.
 
        vm sh 'printf "[[registry]]\nlocation = \"10.0.2.2:5000\"\ninsecure = true\n" > /etc/containers/registries.conf.d/50-test.conf'
 
-3. Log in, and leave traces that have to survive: a file in the home folder, a changed setting, a changed file in `/etc`, an app. When Memo
-   changes, a chat too.
-4. Only B: end `hale-registry` and start it with the new image **under the same name**:
-   `build/hale-registry hale-linux/hale=$HOME/.cache/hale/oci-new`.
-5. Take the update like a person, and look at each picture before the next step. In Hale Center Ctrl+2 is the page *Updates*, Enter its
-   button:
-
-       vm key meta; sleep 3; vm type "hale mer"; sleep 3; vm key enter                    # "hale cen" in English
-       sleep 5; vm key ctrl+2; sleep 3; vm shot updates.png                               # it may have been fetched by itself already
-       vm key enter; sleep 20; vm shot found.png                                          # Look for an update
-       vm key enter; sleep 5; vm shot approval.png                                        # Download: the approval screen comes
-       vm hold enter 2700; sleep 60; vm shot ready.png
-
-   Or like the clock, which asks nobody:
-   `vm sh -t 1800 'systemctl start hale-update.service; journalctl -b -u hale-update -o cat | tail -5'`.
-6. Restart from inside, so that the new version is put in place, and wait for the new start:
-
-       old=$(vm sh 'cat /proc/sys/kernel/random/boot_id'); vm sh 'systemctl reboot'
-       until new=$(vm sh -t 20 'cat /proc/sys/kernel/random/boot_id') && [[ $new != "$old" ]]; do sleep 5; done
-
-7. Check: `vm sh 'bootc status'` (the new digest is booted, the old one is the rollback), the traces of step 3, `check-system.sh`, and the
-   thing that was changed in this version.
-8. Go back once and forward again: *Go back to it* on the page *Updates*, or `hale rollback` in the terminal; restart; look at the traces
-   again.
-
-**A machine that is installed already** changes its address with `vm sh -t 1800 'bootc switch ghcr.io/hale-linux/hale:test'`, and later back
-to `:45`. That goes past Hale's own way: no approval, nothing in *History*.
+3. Leave more traces that have to survive, if the change could touch them: a changed setting, a changed file in `/etc`, an app, a chat.
+4. `bash vm/test-update.sh -n update -o shots deniz hale1234 NUMBER`. Or like the clock, which asks nobody, and then a restart from inside:
+   `vm sh -t 1800 'systemctl start hale-update.service; journalctl -b -u hale-update -o cat | tail -5'`, `vm sh 'systemctl reboot'`.
+5. Look at your traces, and at the thing that was changed in this version. `vm sh 'bootc status'` shows both versions with their digests.
+6. The script does not go back. Do that once by hand, and forward again: *Go back to it* on the page *Updates*, or `hale rollback` in the
+   terminal; restart; look at the traces again.
 
 **The rule itself** goes by the name of an image, not by the place it is fetched from. After a change to `image/signing` or to the way
 updates are fetched, see that it still refuses. On a machine that follows `ghcr.io/hale-linux/hale:45`, let this name be fetched from here,
@@ -394,7 +399,7 @@ screen then:
 
     cd tooling && vm() { build/hale-vm -n install "$@"; }
     vm sh "echo $(gzip -9 < vm/check-system.sh | base64 -w0) | base64 -d | gunzip > /run/check.sh"
-    vm sh -t 300 'systemctl is-system-running --wait; bash /run/check.sh test'
+    vm sh -t 300 'systemctl is-system-running --wait; bash /run/check.sh deniz'
 
 Every line begins with `ok` or `FAIL`. It ends with `all checks passed`, or with `N checks failed` and the exit status 1.
 

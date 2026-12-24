@@ -11,14 +11,15 @@ and in the [releases](https://github.com/Hale-Linux/image/releases).
 | | |
 |---|---|
 | Version | **0.2.1 beta**, out since 24 December 2026 |
-| Channel | `ghcr.io/hale-linux/hale:45` for every computer, `hale:test` for nobody |
+| Channel | `ghcr.io/hale-linux/hale:45` for every computer; `hale:test` for nobody, today a trial that calls itself 0.2.2 |
 | What it is made of | [versions.txt](https://github.com/Hale-Linux/image/blob/main/release/versions.txt) |
-| How it gets out | by hand with *Publish*; the release line has not brought out a version yet, see [Open](#open), 1 |
+| How it gets out | through the release line in `image`. It has not brought out a version yet and its clock is switched off: [Open](#open), 1 |
 | Base | Fedora bootc 45, Plasma 6.8 |
 | Memo | 5.3.0 and five commits more (`7276219c`), with the 59 patches of `memo-package` |
 | Tags | every repository but `agents` has `v0.2.1` as its first version tag; tags such as `0.2` in `image` are the numbers of Hale itself |
-| Waiting for a tag | `center`: the row *Renewed* on the page Updates. It stays empty until `image` brings the list it reads, see [Open](#open), 1 |
-| Medium | one for 0.2.1 is made, but nobody can download it: `Download` in `release.go` of the website is empty. [More](docs/iso.md#where-this-stands) |
+| Waiting for a tag | most of the repositories. In a clone of `image`, `release/newest.sh --main release/versions.txt` lists them |
+| Waiting for a medium | `installer` and `iso` |
+| Medium | one for 0.2.1 is made, but nobody can download it: `Download` in `release.go` of the website is empty. [What it lacks](docs/iso.md#where-this-stands) |
 | Website | https://hale-linux.github.io |
 
 ## Branches
@@ -27,8 +28,8 @@ and in the [releases](https://github.com/Hale-Linux/image/releases).
 |---|---|---|
 | `main` | every repository | what the next tag sends out |
 | `wip` | `core`, `design`, `desktop`, `center`, `memo-package` | widgets and free shapes, see below |
-| `wip` | `apps`, `brand`, `installer`, `theme`, `ui` | nothing that `main` does not have |
-| `try` | `image`, `tooling` | the release line made anew, see [Open](#open), 1. Somebody is at work there: do not push to it |
+| `second` | `core` | two repairs of updates: computers look for a new version on every connection, and say what stands in its way. Somebody was at work there on 24 December: do not push to it |
+| `wip`; `second` | `apps`, `brand`, `installer`, `theme`, `ui`; `installer`, `boot` | nothing that `main` does not have |
 | `attack`, `release-0.2`, `screens`, `login`, `new-look` | `guard`, `hale`, `installer`, `ui`, `desktop` | old; all of it is on `main` |
 
 Tag only what is on `main`: the release line looks at tags and not at branches, so a tag on `wip` reaches everybody too. Do not merge `wip`
@@ -55,8 +56,8 @@ strip and the sheets* and *look.json* in the README of `design`.
 
 **What is missing**, in the order in which it is best done:
 
-1. `main` has to go into `wip`. On 24 December the two fitted in all five without a conflict
-   (`git merge-tree --write-tree origin/main origin/wip` ends with 0). Whether the tests pass afterwards was not tried.
+1. `main` has to go into `wip`. On 24 December the two fitted without a conflict in all but `core`, where both have changed `CONTRACTS.md`
+   (`git merge-tree --write-tree origin/main origin/wip` shows it). Whether the tests pass afterwards was not tried.
 2. `image` knows nothing of it yet. The program `qml` of Qt draws the widgets, and no list in `image/packages/` names it. `hale-widgets`
    looks for it as `/usr/libexec/hale-qml`, `/usr/bin/qml-qt6` and `/usr/bin/qml6` (`cmd/hale-widgets/box.go`). It also needs `pactl`; look
    whether the image has it.
@@ -82,52 +83,42 @@ real computer: take these as not tested.
 
 The heaviest first. Each point ends with what has to be true before it is deleted here.
 
-1. **The release line has not brought out a version yet.** On `main` it builds everything and then always fails at the last step, and there
-   are more faults: [the list](docs/releases.md#where-this-stands). Until they are repaired there, a tag brings an issue
-   and no update, and a version is published by hand. The repairs are on the branch `try` of `image` and `tooling`, with much that is new: a
-   clock of its own, a second try after a failure, the tests of what changed, the new system also tried as an update, `test` when no tag is
-   given, smaller updates, fixed numbers for the accounts of services, and workflows that install and update Hale in virtual machines.
-   `git log --reverse origin/main..origin/try` tells it. *Done when a run to `test` is green and a tag after it has reached `45`.*
-
-   **This guide describes `main`.** When `try` goes there, these places follow in the same sitting: in `releases.md` nearly every chapter
-   from *Where this stands* to *By hand*; in `testing.md` the levels 4 to 6; in `troubles.md` *A tag, but no update* and *A failed release
-   run*; in `iso.md` *Where this stands*; in `system.md` the number of layers and note 3; in `changes.md` the recipes for a package (a new
-   account gets a line in `packages/accounts.txt`) and for a new Fedora; rule 1 of AGENTS.md; and this page.
+1. **The release line has not brought out a version yet.** It was made anew and is on `main` since the evening of 24 December. A trial with
+   what was on `main` went through the whole line ([run](https://github.com/Hale-Linux/image/actions/runs/51672734608), `image` at
+   `42eeaca`), and an installed 0.2.1 took the result in Hale Center
+   ([run](https://github.com/Hale-Linux/image/actions/runs/51678091969)). Not run yet: what happens only with the tag `45`, such as the
+   issues, the second try and the lasting name of a version. ***Clock* is switched off by hand, so a tag starts nothing.** *Done when the
+   owner has let it be [switched on](docs/releases.md#hold-the-line), a tag has reached `45` by itself, and the run of `try.yml` after it was
+   green.* Then [the chapter about it](docs/releases.md#where-this-stands) goes as well.
 2. **The pictures of the ready designs on the website** (`assets/looks/`, all but `menu.webp` and `panel.webp`) show the strip as it was
    before 0.2.1. How they are made: *Build and test* in the README of `design`. *Done when the strip in them is the present one.*
-3. **Documents in `hale`** that are behind, in English and Turkish. *Done when they say what is.*
-   * `docs/install.md` does not name the pages for the look and the profile picture.
-   * `docs/building.md`: the table lacks `design` and `apps`; step 4 leaves out `memo-package-medium`, and without it nobody can sign in to
-     a subscription for Memo while installing.
-   * `docs/updates.md`: the last step of *A new version* speaks of an approval. The update that comes by itself asks for none.
-   * `docs/use.md` and `docs/faq.md` do not say that *Previous version* in the boot menu counts for one start only.
-   * The pictures `installer-*.webp` and `login-screen.webp` are older than these screens.
+3. **Documents that are behind.** *Done when they say what is, in English and Turkish.*
+   * `docs/use.md` and `docs/faq.md` of `hale` do not say that *Previous version* in the boot menu counts for one start only, and what to do
+     then: [the steps](docs/troubles.md#a-computer-that-does-not-start).
+   * The pictures `installer-*.webp` and `login-screen.webp` there are older than these screens.
+   * The README of `memo-package` says that the image switches on `hale-memo.service` and `hale-memo-update.timer`. It no longer does.
 4. **`wip`.** *Done when it is finished and released, or dropped. The owner decides which.*
 5. **Never tested:** a real computer; *Send* with a real phone; a sign-in to a real account up to its end; an installation beside a real
    Windows (only beside a disk that looks like one, `tooling/vm/windows-disk.sh`). There was no independent security review, and
    `hale-guard` only watches: its mode is `watch`. *Done, one by one, when somebody did it and wrote down on what.*
-6. **Memo's own way of updating** is built in and does nothing, because it has neither an address nor a key: Memo comes with the image. Its
-   units are switched on all the same, and the installer calls it. *Done when the owner has said whether it stays, and if not, when it is
-   out of every place in [this list](docs/memo.md#the-former-update-channel).*
+6. **Memo's own way of updating** is built in and does nothing, because it has neither an address nor a key: Memo comes with the image. After
+   0.2.1 the image does not switch its units on, and the installer calls it only where the key is. *Done when the owner has said whether it
+   stays, and if not, when it is out of every place in [this list](docs/memo.md#the-former-update-channel).*
 7. **One repair is only on `wip`:** patch 0060 of `memo-package`. On `main`, giving up the sign-in to another assistant does not stop the
    installation of its program. *Done when it is on `main` without the patches for widgets.*
-8. **The five visual rules** in the README of `brand` are older than the desktop: "a box is never a button", one radius of 5, everything on
-   the horizon. *Done when the owner has said which holds, and the README and the desktop agree.*
-9. **Small ones.**
-   * `tooling/colab/shot.sh` calls `/content/scripts/in-root.sh`; that script is in `tooling/colab`.
-   * In `apps` and `design` nobody can report a hole in private, although `SECURITY.md` of `hale` says so for every repository.
-   * The contract is behind the code: chapter 5 lacks `mark` of a disk and the step `engine`, and chapter 2 says that no part switches on
-     units, but `boot` and `desktop` link theirs themselves.
+8. **Small ones.**
+   * `apps` names a toolkit that does not follow the language chosen in KDE's settings; `ui` does since `51b5149`.
+     [How to renew it](docs/repositories.md#the-toolkit).
+   * Chapter 5 of the contract does not name `mark`, by which the engine knows the disk that a person chose. The README of `installer` does.
 
 ## Only the owner can do
 
 * Give the word for tags, images and media.
-* Keep the signing key, the keys of the storage and the accounts; change the settings of the organisation, such as the private reports in
-  point 9.
+* Keep the signing key, the keys of the storage and the accounts; change the settings of the organisation.
 * Decide about Memo's own repository.
 
-Waiting for a decision: points 4, 6 and 8 above; whether the branches that hold nothing are deleted; where the medium is offered for
-download.
+Waiting for a decision: points 1 (switching *Clock* on), 4 and 6 above; whether the branches that hold nothing are deleted; where the
+medium is offered for download.
 
 ## Keeping this page
 

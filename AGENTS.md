@@ -10,17 +10,17 @@ The code on `main` is right. If this guide says something else, the guide is wro
 ## The six things that go wrong most
 
 1. **A tag is a release.** `git push origin v1.2.3` in almost any repository becomes an update for every installed computer, without another
-   question, whatever branch the tag is on. So does *Release* or *Publish* started by hand **without** `-f tag=test`: both take `45`, the
-   channel of everybody, when nothing is given. Do either only when the owner has asked for a release. A commit without a tag reaches no
-   computer. But three things take effect as soon as they are on `main`: the website, the documents in `hale`, and the release line itself
-   (`.github/workflows/` and `release/` in `image`).
+   question, whatever branch the tag is on. So does *Release* or *Publish* started by hand with `-f tag=45`, the channel of everybody. Do
+   either only when the owner has asked for a release. A commit without a tag reaches no computer. But three things take effect as soon as
+   they are on `main`: the website, the documents in `hale`, and the release line itself (`.github/workflows/` and `release/` in `image`).
 2. **Do not invent.** Interfaces are in CONTRACTS.md, colours and sizes in
    [tokens.json](https://github.com/Hale-Linux/brand/blob/main/tokens.json), the way things are done in the repository you are in. Look
    there first. If it is not there, ask or propose; do not make up a second way.
 3. **Do only what was asked.** No extra features, no rewriting on the side, no new documents. If you notice something else, report it.
-4. **"It builds" is not "it works", and nobody checks after you.** There is no review, and GitHub does not run the tests of the parts. The
-   release line builds them, runs the tests of `memo-package` and of the finished image, and starts it once; it does not run `make check` in
-   the others. That is your work, and so is looking at what can be seen, and saying what you did not test.
+4. **"It builds" is not "it works", and nobody checks after you.** There is no review, and a push starts no tests. Only when there is a tag
+   does the release line run `make check` of the repository, build the system, start it and try it as an update. Then it is late: a fault
+   holds up everybody's release. It does not look at the QML, and nobody logs in or sees the screen. So testing is your work, and so is
+   looking at what can be seen, and saying what you did not test.
 5. **A new medium is almost never needed.** Old ones install the newest Hale. See [docs/iso.md](docs/iso.md).
 6. **A shared part is not shared by itself.** `tokens.json` and the toolkit `ui` are *copied or pinned* in other repositories; a change
    there reaches them only after a step in each. See [docs/repositories.md](docs/repositories.md#what-depends-on-what).
@@ -62,7 +62,7 @@ done
 
 ```bash
 gh release list -R Hale-Linux/image -L 3              # the newest Hale is the one with "Latest"
-gh run list -R Hale-Linux/image -L 5                  # Release and Publish: what ran, what failed
+gh run list -R Hale-Linux/image -w release.yml -L 5   # the release line: what ran, what failed
 gh search issues --owner Hale-Linux --state open      # nothing is printed: nothing is open
 ```
 
@@ -151,7 +151,7 @@ If people would notice which way you take, or it is hard to take back, ask. Neve
 
 ## Ask the owner before you
 
-* push a version tag, publish an image, or start *Release* or *Publish* with the tag `45` or without one,
+* push a version tag, publish an image, start *Release* or *Publish* with the tag `45`, or switch *Clock* on or off,
 * put a file where people download it, or change the website's download,
 * delete a repository, branch, tag, release or anything you did not make; force-push; rewrite history that was pushed,
 * touch the signing key, secrets, or settings of the organisation; sign in, pay or accept terms in the owner's name,
@@ -209,8 +209,7 @@ The owner can decide otherwise at any time. Say once what speaks against it, do 
   wrote it. The name and address that git is set to stay as they are; if there are none, ask.
 * Texts for people: Turkish and English written separately, not translated word by word. Short. Say what happens. An error says what did not
   happen, why, and what to do. No exclamation marks, no names of internal parts, no jokes. A button says what it does.
-* Looks: only values from `tokens.json`. The README of `brand` has five visual rules, but some are older than today's desktop
-  ([HANDOFF.md](HANDOFF.md#open), point 8). In doubt do it as `desktop` and `center` do it today.
+* Looks: only values from `tokens.json`, and the five rules in the README of `brand`. In doubt do it as `desktop` and `center` do it.
 * Answer in the language you are asked in. Code, commits and this guide are in English.
 
 ## Protect the owner's computer
@@ -234,8 +233,10 @@ The owner can decide otherwise at any time. Say once what speaks against it, do 
 | image | the whole system in one piece, like a container image. A computer starts from it and replaces it as a whole |
 | layer | a slice of the image. Each part has its own, so that a small change is a small download |
 | channel | the name under which images are published: `hale:45` for everybody, `hale:test` for nobody |
-| release line | `release.yml` in `image`: turns new tags into an update by itself |
+| release line | the workflows *Clock* and *Release* in `image`: they find new tags and make an update of them, by themselves |
 | medium | the file one installs from, `hale.iso` or `hale-full.iso`. The first fetches the system, the second carries it |
+| build machine | an Ubuntu machine that is thrown away afterwards and on which one is root, mostly Google Colab: [set up like this](https://github.com/Hale-Linux/hale/blob/main/docs/building.md) |
+| test machine | a virtual machine with an installed Hale, started with `hale-vm`: [how](docs/testing.md#test-machines) |
 | tree | a folder with files as they lie in `/` on a computer: what `DESTDIR=` fills and `TREE=` expects |
 | strip | the bar at the bottom of the screen; people read *the line* |
 | field | the command field on the strip, with the menu and the search, on the Meta key |

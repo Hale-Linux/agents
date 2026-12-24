@@ -17,8 +17,8 @@ types (Meta key), the *side panel* is the chat. The *ring* is Hale's sign; on th
 
 ## One image
 
-Hale is **one image** that a computer starts from (Fedora bootc, built on ostree). Fedora's packages, Hale's programs, all defaults and Memo
-are in it. No package is updated alone: a computer downloads the next image and starts it at the next restart.
+Hale is **one image** that a computer starts from (Fedora bootc, built on ostree; for x86-64 only). Fedora's packages, Hale's programs, all
+defaults and Memo are in it. No package is updated alone: a computer downloads the next image and starts it at the next restart.
 
 ```text
  quay.io/fedora/fedora-bootc:45      Fedora's base
@@ -31,10 +31,11 @@ are in it. No package is updated alone: a computer downloads the next image and 
 * A **part** is a repository named in `image/parts.txt`, in the order in which they are laid over each other. What counts is what its
   `make install` puts into an empty folder: below `/usr` and `/etc` only, all of it owned by root. A file with extended attributes
   (`setcap`) stops the build. `image/rootfs` comes after the parts and wins over them.
-* **Each part is a layer of its own**, Fedora's packages are up to 96 more. A computer fetches the layers that it does not have: for one
-  changed file the whole layer of its part (the log of the build names the sizes). Every release takes Fedora's packages as they are on that
-  day, so an update is usually larger than what you changed.
-* `/usr` cannot be changed on a running computer. A repair goes through a repository, never onto a computer.
+* **Each part is a layer of its own**, and so is `image/rootfs`; Fedora's packages are up to 200 more. A computer fetches the layers that it
+  does not have: for one changed file the whole layer of its part (the log of the build names the sizes). Every release takes Fedora's
+  packages as they are on that day, so an update is usually larger than what you changed.
+* `/usr` cannot be changed on a running computer. A repair goes through a repository, never onto a computer. After 0.2.1 `rpm-ostree
+  install` is locked as well (`/etc/rpm-ostreed.conf`): with a package added that way, bootc refuses every new version.
 * Two versions are on the disk: the one that runs and the one before. While a new one waits for the restart there are three.
 * The number that people see is `VERSION` in `/usr/lib/os-release`, also on the image as `org.opencontainers.image.version`.
 * Disk: Btrfs for the system and the home folders, ext4 for `/boot`, an EFI partition, LUKS if it was wanted.
@@ -68,8 +69,9 @@ Not in the image:
   protects the computer is the signature: `/usr/share/containers/policy.json` refuses everything from `ghcr.io/hale-linux` that was not
   signed with the key of `/usr/share/pki/containers/hale.pub`.
 * What was not built after the present version is never installed by itself, and neither is what somebody took back or went back from.
-* **The person is told once** by `hale-session`, "The system update is ready", and only when the download went on during their session. Hale
-  Center always shows it, with *Restart* on the pages Status and Updates and *Cancel* on Updates. The strip says nothing.
+* **The person is told once for each version** by `hale-session`, "The system update is ready", also at the login when it got ready before
+  (up to 0.2.1 only while somebody was logged in). Hale Center always shows it, with *Restart* on the pages Status and Updates and *Cancel*
+  on Updates. The strip says nothing.
 * A newer version takes the place of one that waits. **Versions in between are skipped**: a computer can come from any older version.
   **Everybody gets a version at once**: there is no group that tries it first.
 * To switch it off on one computer: `{ "updates": "off" }` in `/etc/hale/policy.json`. There is no button for it. The updater of Fedora's
@@ -108,9 +110,11 @@ step never ran, the old version starts, and the timer prepares the update again.
 
 After the first two ways the version that was left does not come back by itself, but the next newer one comes
 (`/var/lib/hale/unwanted-version` names one that was dropped). **The boot menu decides nothing for later**: the next start takes the newest
-version again, and as long as the older one runs no update comes by itself. `sudo bootc rollback` lets the older one stay, `hale update`
-fetches a repaired one. Hale Center and `hale rollback` do not know this case and mix the two versions up. Step by step:
-[troubles.md](troubles.md#a-computer-that-does-not-start).
+version again. *Stay with this version* in Hale Center, or `hale rollback`, lets the older one stay.
+
+**Up to 0.2.1 this is not so.** What counts is the `haled` of the version that *runs*, so of the older one. After going back, cancelling or
+a start from the boot menu that one finds no later version, and after the boot menu `hale rollback` mixes the two versions up. What to do on
+such a computer: [troubles.md](troubles.md#a-computer-that-does-not-start).
 
 The older version comes with its own `/usr` and its own `/etc`, as that was when it ran last. Without help an old password would count
 again. So `haled carry` writes into it, from the present `/etc`: the people (root and numbers from 1000 on) with passwords and groups, and
@@ -139,14 +143,14 @@ new version and lays over it each file that differs between this computer's `/et
 | `boot/grub/05_hale.cfg`, `boot/grub/30_uefi-firmware.cfg` | **no** | they went into `grub.cfg` once, while installing |
 | the loader itself, shim and GRUB | yes | Fedora's `bootloader-update.service`, at the start; read in Fedora's sources, not tried here |
 | something in `/var` of the image | **no** | `/var` is filled once, while installing |
-| a new package of Fedora, `image/packages/*.txt` | mostly | its accounts and its folders in `/var` only as in (3) |
+| a new package of Fedora, `image/packages/*.txt` | yes | its accounts and its folders in `/var` as in (3) |
 | a rule in `/usr/lib/tmpfiles.d` | yes | it is read at each start; but see (2) |
 | an account in `/etc/passwd`, a group in `/etc/group` | **no** | every computer has changed these files (3) |
 | `/etc/skel` (`theme/defaults/skel`) | **no** | it is only for accounts that are made afterwards |
 | `hale-firstboot` | **no** | it has run already; new installations get it with the image |
 | a setting of KDE in `theme/defaults/xdg` | yes | unless the person chose something else, or the look brings it (4) |
 | the same for people who have a design | yes | `hale-design refresh` at login; a field that they chose stays |
-| a value in `theme/lookandfeel/*/contents/defaults` | late or never | (4) |
+| a value in `theme/lookandfeel/*/contents/defaults` | yes | at the next login, unless it is no longer the one Hale brought (4) |
 | the layout of the strip, `desktop/layout/layout-templates` | **no** | it is used once for each person and each new screen |
 | a ready design, `design/designs` | half | it is offered at once; whoever wears it has a copy, and keeps that until they choose it again |
 | `core/data/share/policy.json` | yes | except for keys in `/etc/hale/policy.json`; Hale writes only `mode` there |
@@ -155,14 +159,15 @@ new version and lays over it each file that differs between this computer's `/et
 
 1. Presets are applied while the image is built (`image/build/20-system.sh`), never on the computer. The links in
    `/etc/systemd/{system,user}/*.wants` are files of the image like others. A unit that was switched on or off there stays so.
-2. A `C` line copies only where nothing is yet. `hale-flatpak.conf` fills `/var/lib/flatpak/overrides/global` like that, so a later change
-   of `theme/defaults/flatpak/global` reaches nobody who has the file.
-3. An account has to come from a file in `/usr/lib/sysusers.d` (`systemd-sysusers` makes it at the first start of a new version), a folder
-   in `/var` from `tmpfiles.d`. Many packages of Fedora bring both; the log of the build has a *Lint warning* if one is missing. No part of
-   Hale brings an account so far, so try it with an update.
+2. A `C` line copies only where nothing is yet, so a later change of the file reaches nobody who has the copy. Better is a link into
+   `/usr`, as in `hale-flatpak.conf` of `theme` for the rights that all Flatpaks have in common.
+3. **Accounts:** files belong to numbers, and a package takes whatever number is free. So the numbers are fixed in
+   `image/packages/accounts.txt`, which is `/usr/lib/sysusers.d/00-hale.conf` in the image; `systemd-sysusers` makes the account on each
+   computer. **Folders in `/var`** need a line in `image/rootfs/usr/lib/tmpfiles.d/hale-var.conf`. For those of packages the build adds what
+   is missing by itself (`lint.sh`). What to do for a new package: [changes.md](changes.md#add-or-remove-a-fedora-package).
 4. When a look is put on, Plasma copies what it brings (colours, icons, pointer, window frames) into `~/.config/kdedefaults`, which wins
-   over `/usr/share/hale/xdg`. It copies again with the next change from night to day, or with a design. Whoever always has night and no
-   design keeps the old value; only changed colours of the scheme are noticed at login.
+   over `/usr/share/hale/xdg`. Before each session `hale-mood looks` takes over there what an update has changed. It leaves alone what is
+   not the value that Hale had brought (`~/.local/state/hale/look-values`).
 
 **Changed on every computer**, by the installer, the first start or systemd: `passwd`, `shadow`, `group`, `gshadow`, `subuid`, `subgid`,
 `hostname`, `locale.conf`, `vconsole.conf`, `localtime`, `machine-id`, `X11/xorg.conf.d/00-keyboard.conf`, `hale/xdg/knighttimerc`, often
@@ -174,9 +179,11 @@ new version and lays over it each file that differs between this computer's `/et
    choice writes only what differs, never a copy of the defaults, as `design.json` and `/etc/hale/policy.json` do.
 2. **Something that has to be there** in `/var` or `/run`: `tmpfiles.d`, `StateDirectory=` in the unit, or the program makes it.
 3. **Something that has to change once on the computer**: a unit at the start that finds out by itself whether there is something to do, and
-   that bears to run twice and to lose the power in the middle, like `hale-boot-good.service`. Hale has no general way for this.
+   that bears to run twice and to lose the power in the middle, like `hale-boot-good.service` or `hale-flatpak.service`. Hale has no
+   general way for this.
 4. **Something in a home folder**: never from an update, never as root. Only at login, as the person, and only what Hale wrote itself:
    * `hale-design refresh` knows what it wrote. A value that somebody has changed since then is not its own any more.
+   * `hale-mood looks`: see (4).
    * `hale-field --mend` puts back missing parts of the strip. Whoever arranged a desktop without the strip keeps it.
    * Plasma runs each script in `/usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/` once per person (`hale-desktop.js` is
      ours). **A change of the layout for people who are there needs a script with a new name.**
@@ -202,7 +209,8 @@ For the computer, as root:
 | `hale-firstboot.service` | `hale-firstboot` | core | as long as `/etc/hale/firstboot.json` is there: the first start |
 | `hale-apps.service` | `hale-firstboot apps` | core | until the apps chosen while installing are there |
 | `hale-splash*.service`, `hale-boot-good.timer` | `hale-splash`, `hale-boot-menu` | boot | around the start and the end |
-| `hale-memo.service`, `hale-memo-update.timer` | `hale-memo-update` | memo-package | **does nothing today**, see below |
+| `hale-flatpak.service` | `ln` | theme | at the start, on computers that have the copy of 0.2.1 |
+| `hale-memo.service`, `hale-memo-update.timer` | `hale-memo-update` | memo-package | **does nothing**, see below |
 | `hale-installer.service` | `hale-installer`, `hale-install` | installer | on the medium only |
 
 For each person who is logged in:
@@ -213,7 +221,7 @@ For each person who is logged in:
 | `memo.service` | `memo-backend --headless` | memo-package | 15 s after login if it was set up (`memo.timer`), or when asked |
 | `memo-agents.timer` | `memo-backend mcp follow` | memo-package | for a moment every minute: connects new agents such as Codex |
 | `hale-auth.service` | `hale-auth` | ui | always: password window for polkit, `sudo -A`, ssh |
-| `hale-mood.path`, `.service` | `hale-mood` | theme | at login and when the colours change; ends at once |
+| `hale-mood.path`, `.service` | `hale-mood` | theme | at login and when the colours change; ends at once. `hale-mood looks` runs before the session, without a unit |
 | `hale-design.service` | `hale-design refresh` | design | once at login |
 | `hale-strip.service` | `hale-field --mend` | desktop | once at login |
 | `plasma-krunner.service` | `hale-field` | desktop | in the place of Plasma's search window: opens the field; leaves after a minute |
@@ -225,12 +233,14 @@ Without a unit, only while they are open: `hale`, `hale-center`, `hale-send`, `h
 * The system starts programs from `/usr/libexec/hale/` (`hale-field` from `/usr/libexec/`), people from `/usr/bin/`. Memo: `/usr/lib/memo/`.
 * Read the unit before you change what a program may do: its limits and locks are there. `haled` itself writes to `/var/lib/hale` and
   `/etc/hale` only. Programs that change more, such as bootc and flatpak, run in units of their own, `hale-job-NAME-….service`.
-* `hale-memo-update` could bring a newer Memo without a new image. The image has neither the key nor the address for it.
+* `hale-memo-update` could bring a newer Memo without a new image. The image has neither the key nor the address for it, and no longer
+  switches its units on: [memo.md](memo.md#the-former-update-channel).
 
-**How a unit is switched on.** The rule for a new one is chapter 2 of the contract: a line `enable …` in one of the two files
-`40-hale.preset` of `image`. Only such a unit can be switched off on a computer with `systemctl disable`. Some are in no preset today:
-`boot` and `desktop` install links below `/usr` (`hale-splash*.service`, `hale-boot-good.timer`, `hale-strip.service`), and `haled.socket`
-starts `haled-approve.socket`, `hale-restore.service`, `hale-carry.service` and `hale-carry-now.path` with a line `Wants=`.
+**How a unit is switched on** (contract, chapter 2). With a line `enable …` in one of the two files `40-hale.preset` of `image`; such a unit
+can be switched off on a computer with `systemctl disable`. Only what belongs to something else is linked to it below `/usr/lib/systemd` by
+the part that brings it, and `systemctl mask` is all that stops it there: `hale-splash*.service` and `hale-boot-good.timer` of `boot`,
+`hale-strip.service` of `desktop`, `hale-flatpak.service` of `theme`. `haled.socket` starts four with a line `Wants=`:
+`haled-approve.socket`, `hale-restore.service`, `hale-carry.service` and `hale-carry-now.path`.
 
 **Every part must survive the absence of the others.** Without Memo the field still opens apps, without `haled` the desktop still works,
 without the guard the computer starts. Test it: stop the other side and look at yours.
@@ -359,8 +369,8 @@ The last two lines are on purpose: any program of the person can write a design,
    and starts the newest version again; the one before is a key away. *Without a usable `hale.cfg`* the newest version starts at once.
 2. **Kernel and initramfs**, with Plymouth and the theme `hale`: the ring closes, and an encrypted disk asks for its password. *If no system
    is found*, the computer restarts after 45 seconds and the menu comes. No shell is opened.
-3. **The system.** Before the login run `hale-restore`, `hale-memo` and, on the first start, `hale-firstboot`. *If the account cannot be
-   made*, the boot screen says so, the next start tries again. Other failures: `journalctl -u hale-firstboot`. Losing the power is safe.
+3. **The system.** Before the login run `hale-restore` and, on the first start, `hale-firstboot`. *If the account cannot be made*, the boot
+   screen says so, the next start tries again. Other failures: `journalctl -u hale-firstboot`. Losing the power is safe.
 4. **The guard.** The login waits for it, 15 seconds at most.
 5. **Login.** `greetd` starts `hale-greeter`. *If it falls three times within 10 minutes, finds no display or shows nothing for 90 seconds*,
    `plasmalogin.service` takes over, KDE's login; if that fails, a login in text. Ctrl+Alt+F3 always has one.
@@ -376,7 +386,7 @@ with everything that runs `Before=display-manager.service`: what holds up the lo
 
 | Place | What | Who writes it |
 |---|---|---|
-| `/usr/share/hale/` | defaults: `policy.json`, `guard.json`, `session.json`, `tokens.json`, `xdg/`, `designs/`, pictures | the image |
+| `/usr/share/hale/` | defaults: `policy.json`, `guard.json`, `session.json`, `tokens.json`, `xdg/`, `designs/`, pictures. `versions.txt`: what this Hale is made of (after 0.2.1) | the image |
 | `/usr/libexec/hale/`, `/usr/lib/memo/` | programs that the system starts, Memo | the image |
 | `/etc/hale/` | what was decided here: `policy.json`, `guard.json`, `xdg/` | `haled`, the owner |
 | `/var/lib/hale/` | `journal.jsonl`, `snapshots/`, `restore.json`, `unwanted-version`, `apps.json`, `mood/`, `boot/` | Hale's services |
@@ -388,8 +398,8 @@ with everything that runs `Before=display-manager.service`: what holds up the lo
 The journal of `haled` goes on in `journal.1.jsonl` and `journal.2.jsonl`, 2 MB each. `snapshots/` holds at most 10 restore points of homes.
 
 Logs are in the journal of systemd (300 MB at most, dumps of crashes 500 MB). Which command shows what:
-[Looking at an installed system](troubles.md#looking-at-an-installed-system). The installation has a log of its own, `/run/hale/install.log` on
-the medium and then `/var/log/hale-install.log`.
+[Looking at an installed system](troubles.md#looking-at-an-installed-system). The installation has a log of its own,
+`/run/hale/install.log` on the medium and then `/var/log/hale-install.log`.
 
 People who ask for help can let Hale Center write a report (page Help): a file among their documents, without the texts of apps and Memo.
 Nothing is sent anywhere. What to do with what you find: [troubles.md](troubles.md).
@@ -399,8 +409,10 @@ Nothing is sent anywhere. What to do with what you find: [troubles.md](troubles.
 Turkish and English stand **side by side in the code**, each written for itself. A text in only one language is a fault. How that looks in
 each kind of file: [Change a text](changes.md#change-a-text).
 
-* Turkish is shown for `tr`, English for everything else: the first of `LC_ALL`, `LC_MESSAGES` and `LANG` that is set. `LANGUAGE` goes
-  before them, except in Rust, where it is not read. The approval screen goes by `/etc/locale.conf`.
+* Turkish is shown for `tr`, English for everything else: the first of `LC_ALL`, `LC_MESSAGES` and `LANG` that is set, and when that is a
+  real language, `LANGUAGE` goes before it: there KDE's settings write what a person has chosen. The toolkit `hale-ui` follows this rule
+  since commit `51b5149`; a program whose `Cargo.lock` names an older one does not read `LANGUAGE`, today the small apps. The approval screen
+  goes by `/etc/locale.conf`.
 * The pages of the installer speak German, French, Spanish and Azerbaijani as well. Until a new sentence is translated there it stays
   English, and a test fails.
 * Boot screen and boot menu show pictures of words, drawn while building: there are no fonts yet when they run.

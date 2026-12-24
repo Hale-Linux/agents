@@ -1,8 +1,7 @@
 # Recipes
 
-How the changes that come up are made: which files, what stands in them, what to test, which repositories get a tag, and what happens on
-computers that have Hale already. Which repository a wish belongs to: [repositories.md](repositories.md#where-does-it-belong). What you may
-decide alone: [AGENTS.md](../AGENTS.md#ask-the-owner-before-you).
+How the changes that come up are made: files, tests, tags, and what happens on computers that have Hale already. Which repository a wish
+belongs to: [repositories.md](repositories.md#where-does-it-belong). What to ask first: [AGENTS.md](../AGENTS.md#ask-the-owner-before-you).
 
 * **Looks:** [setting of a KDE program](#change-a-setting-for-everybody), [colour or size](#change-a-colour), [text](#change-a-text),
   [ready design](#add-a-ready-design), [wallpaper, sound, icon](#add-a-wallpaper-a-sound-or-an-icon)
@@ -20,21 +19,19 @@ decide alone: [AGENTS.md](../AGENTS.md#ask-the-owner-before-you).
    and most leave that out without a word when one is missing. Paths here begin with the repository; `website` is `hale-linux.github.io`,
    and a document of `hale` always means both languages: the Turkish one is below `tr/`.
 2. Make the change, run `make check` in every repository you touched, and **look at the result**: Turkish and English, night and day, a
-   small and a large screen. Four have no Makefile: `image` has `bash tests/release.sh`, and `tests/image.sh` runs while an image is built;
-   `iso/tests/iso.sh FILE.iso` checks a finished medium; the website and `hale` have `go test .` in the website. Where the pictures are and
-   what else to test: [testing.md](testing.md#which-test-for-which-change). When something fails: [troubles.md](troubles.md).
+   small and a large screen. Without a Makefile: `bash tests/release.sh` in `image`, `tests/iso.sh FILE.iso` in `iso` for a finished
+   medium, `go test .` in the website, also for `hale`. Where the pictures are and what else to test:
+   [testing.md](testing.md#which-test-for-which-change). When something fails: [troubles.md](troubles.md).
 3. Commit and push. That reaches nobody, with three exceptions: a push to the website is public at once, the website takes over the
    documents of `hale` within six hours, and `image` uses its workflows and `release/` from `main`.
-4. **Tag** at the end of a recipe names the repositories whose new tags bring the change to people. A tag `vN.N.N` is a release and needs
-   the owner's word: [releases.md](releases.md#before-a-tag). Push everything first, then set the tags of one change in one go. Never tag to
-   try something. Commits are tried in an image that is built on
-   [Google Colab](https://github.com/Hale-Linux/hale/blob/main/docs/building.md).
+4. **Tag** at the end of a recipe names the repositories whose new tags bring the change to people. A tag is a release and needs the
+   owner's word: [releases.md](releases.md#before-a-tag). Never tag to try something: `main` is tried with
+   [a trial](releases.md#a-trial-with-the-tag-test), a branch [on a Colab machine](testing.md#4-the-image).
 5. **Existing computers** says what happens where Hale is installed already. Without that word everybody has the change with the restart
    into the new version. The rules behind it: [system.md](system.md#what-reaches-computers-that-already-have-hale).
 
 *A running Hale* is a [test machine](testing.md#test-machines), never somebody's own computer. *An unpacked image* is a folder with the
-files of a whole Hale: [how to get one](repositories.md#an-unpacked-image). *The contract* is
-[CONTRACTS.md](https://github.com/Hale-Linux/core/blob/main/CONTRACTS.md) in `core`.
+files of a whole Hale: [how to get one](repositories.md#an-unpacked-image). *The contract* is `CONTRACTS.md` in `core`.
 
 ## Change a setting for everybody
 
@@ -54,8 +51,8 @@ screen is in `image/rootfs/usr/share/hale/xdg-touch/kwinrc`.
   `/etc/hale/xdg/` of a running Hale and log in again. What a program gets:
   `kreadconfig6 --file kwriterc --group General --key "Show welcome view for new window"`.
 - **Tag:** `theme`, and `design` if it changed. **Existing computers:** from the first login after the update, unless the person or their
-  design chose something else. Step 3 arrives late, when a look is put on again, or never. Step 4 is only for accounts that are made later.
-  Never write into home folders to reach people.
+  design chose something else; for step 3 `hale-mood looks` sees to that. Step 4 is only for accounts that are made later. Never write into
+  home folders to reach people.
 
 ## Change a colour
 
@@ -67,7 +64,8 @@ such as `Hale.Look.text2` in QML or `Ink::Text2` in Rust, and leave the value al
 1. Change the value. `make check` in `brand` measures text (4.5:1) and rings (3:1) in all three palettes. When it says `run: make generate`,
    pictures or sounds follow from it; that needs the programs `cjxl` and `oggenc`. Look at them before you commit.
 2. Take it into every copy, as in [Colours, sizes, durations](repositories.md#colours-sizes-durations), which also says what a new *name*
-   needs. Tests with values change along: `tokens_test.go` in `brand` and `theme/tools/tokens`, `main_test.go` in `desktop/tools/tokens`.
+   needs. A copy that was forgotten fails `make check` there. Tests with values change along: `tokens_test.go` in `brand` and
+   `theme/tools/tokens`, `main_test.go` in `desktop/tools/tokens`.
 3. Accept the changed pictures of `ui`, and take them into what uses it: steps 3 and 5 of [Change the toolkit](#change-the-toolkit).
 - **Tag:** `brand`, `desktop`, `theme`, `ui`, `boot`, `terminal`, `design`, `center`, `apps`, together. **Existing computers:** everybody
   gets it, except for colours that a person's design sets. The installer has it with the next medium.
@@ -95,8 +93,7 @@ Both languages stand side by side in the code. They are written separately, not 
   line in all four (commit `6cd0e44`); a test names what is missing.
 * Search for the old words in all repositories, because tests, scenes and documents name buttons:
   `grep -rnF --exclude-dir={.git,target,vendor,build} 'Free Up Space' .`
-* Look at the longest text on the smallest screen: [the pictures and scenes](testing.md#2-what-it-looks-like) of the repository.
-* **Tag:** the repository. A text of `installer` waits for the next medium.
+* Look at the longest text on the smallest screen: [the pictures and scenes](testing.md#2-what-it-looks-like). **Tag:** the repository.
 
 ## Add a ready design
 
@@ -118,8 +115,8 @@ One file: `design/designs/NAME.json`. Shortened from `kutup.json`:
 - **Tag:** `design`. **Existing computers:** it is offered after the update; nobody's design changes. Whoever wears a ready design has a
   copy of it: a later change, such as commit `355b2ca`, reaches them only when they choose it again.
 
-A new *field* is more work: chapter 8 of the contract, `design/internal/schema/fields.go`, `internal/plan/`, and all who read the result:
-[Lists that have to agree](repositories.md#lists-that-have-to-agree). Commit `b24bb92` adds the colours of the sky.
+A new *field* is more work: chapter 8 of the contract, `design/internal/schema/fields.go`, `internal/plan/`, and all who read the result
+([the list](repositories.md#lists-that-have-to-agree)). Commit `b24bb92` adds the colours of the sky.
 
 ## Add a wallpaper, a sound or an icon
 
@@ -173,9 +170,9 @@ all share is in `desktop/module`: `Look.qml` colours and sizes, `Words.qml` text
 **A button** stands in `center/src/pages/NAME.rs`. The main one of a page is
 `action(t("Raporu hazırla", "Make the report"), Msg::Collect).whole().node()`, another one
 `link(t("Yeniden hazırla", "Make it again"), Msg::Collect).framed().id("again").node()`. What a click means is a `Msg`, handled in
-`src/app/update.rs`. What changes the computer is a `Deed` (`src/work.rs`). Its sentences (`doing`, `failed`) and what is read again after
-it (`touches`) are in `src/app/jobs.rs`, the call itself in `src/bus/`. Hale Center does nothing itself: it asks `haled`, `hale-session` or
-`hale-design`. A new kind of change begins there, with chapter 3.3 or 4 of the contract.
+`src/app/update.rs`. What changes the computer is a `Deed`: its name and the call it makes (`act`) are in `src/work.rs`, its sentences
+(`doing`, `failed`) and what is read again after it (`touches`) in `src/app/jobs.rs`. Commit `0c11a22` adds one, *Stay with this version*.
+Hale Center does nothing itself: it asks `haled`, `hale-session` or `hale-design`. A new kind of change begins there, with the contract.
 
 **A page** touches these places. Commit `d8711c0`, the page *Look*, shows them all:
 
@@ -307,12 +304,16 @@ what others brought along as a hard requirement, without asking rpm: nothing tha
 2. One name in each line. A comment above it says who needs it, as in commit `f6a71d2` for `bubblewrap`; behind the name it does not work.
 3. If it brings a service, decide [in the preset](#turn-a-service-on-or-off). If something depends on it, add a line to
    `image/tests/image.sh`, which runs in every build.
-4. What people download for it: build before and after, then `python3 tooling/colab/compare-images.py OLD NEW` with the two OCI folders.
-- Nothing holds a version: every build takes what Fedora has that day. `/usr/share/hale-packages.txt` in the image has the names. Drivers
-  and programs for the time *while* installing are in `iso/packages.txt`.
-- **Test:** build the image, then an installation and an update. **Tag:** `image`. **Existing computers:** the files come and go with the
-  update. If a new service needs an account of its own or a folder in `/var`, read note 3 in
-  [system.md](system.md#what-reaches-computers-that-already-have-hale) first. What a removed package has left in `/var` stays.
+4. **An account or a group of its own** stops the build at *the accounts of services have their fixed numbers*, which names it. Give it a
+   line in `image/packages/accounts.txt` with the next lower number, such as `u greetd 970 "greetd daemon" /var/lib/greetd` (`g` for a
+   group alone). Never change or reuse a number: files on installed computers belong to numbers.
+5. Its folders in `/var` are added by the build. `lint.sh: added to hale-var.conf` in the log names the lines; take them into
+   `image/rootfs/usr/lib/tmpfiles.d/hale-var.conf`.
+6. What people download for it: build before and after, then `python3 tooling/colab/compare-images.py OLD NEW` with the two OCI folders.
+- Nothing holds a version: every build takes what Fedora has that day. `/usr/share/hale-packages.txt` in the image has the names. A name in
+  `prune.txt` that is not there any more is only reported.
+- **Test:** build the image, then an installation and an update. **Tag:** `image`. **Existing computers:** all of it comes and goes with
+  the update. What a removed package has left in `/var` stays.
 
 ## Turn a service on or off
 
@@ -321,13 +322,11 @@ what others brought along as a hard requirement, without asking rpm: nothing tha
    of the person: `enable hale-guard.service`, `disable sshd.service`. What is not named follows Fedora's presets, so name it.
 3. Prefer a socket, a timer or a path to a program that is always there (`haled.socket`, `memo.timer`; commits `ac3277d`, `8e86280`). What
    always runs needs the owner, and a number: `tooling/vm/memory.sh`, as root on a running Hale, lists what each program takes.
-4. Some units are in no preset, and no line there switches them off: `desktop` and `boot` link theirs below `/usr/lib/systemd` in their
-   Makefiles, and `haled.socket` starts four with `Wants=`. Do not add more of these.
+4. Some units are in no preset, and no line there switches them off: [which, and when that is right](system.md#what-runs).
 - **Test:** `image/tests/image.sh` fails when a unit named with `enable` does not exist or one of ours is not valid. On the started system:
   `systemctl is-enabled NAME` and `systemctl --failed`, both also with `--user`.
-- **Tag:** `image`, and the repository of the unit. **Existing computers:** the presets are applied while the image is built
-  (`image/build/20-system.sh`), never on the computer. The links that come out are files in `/etc` like others: they come and go with the
-  update, except for a unit that was switched on or off by hand there. So test an [update](testing.md#example-an-update), too.
+- **Tag:** `image`, and the repository of the unit. **Existing computers:** it is switched with the update, except where somebody has
+  switched that unit by hand. So test an [update](testing.md#example-an-update), too.
 
 ## Change the kernel, SELinux or the firewall
 
@@ -335,7 +334,7 @@ what others brought along as a hard requirement, without asking rpm: nothing tha
 |---|---|---|
 | a kernel argument | `rootfs/usr/lib/bootc/kargs.d/10-hale.toml` | `"rd.emergency=reboot"`, commit `200616f` |
 | a setting of the running kernel | `rootfs/usr/lib/sysctl.d/60-hale.conf` | `vm.swappiness = 150` |
-| what is in the initramfs | `rootfs/usr/lib/dracut/dracut.conf.d/60-hale.conf` | `omit_drivers+=" … "`; it has to stay below 75 MB |
+| what is in the initramfs | `rootfs/usr/lib/dracut/dracut.conf.d/60-hale.conf` | `omit_drivers+=" … "`; it has to stay below 100 MB |
 | SELinux | `selinux/hale.cil` | commit `c324011` |
 | what Memo may not do unasked (polkit) | `rootfs/usr/share/polkit-1/rules.d/05-hale.rules` | the list `haleAsks`, commit `7ec65c9` |
 | access to devices | `rootfs/usr/lib/udev/rules.d/71-hale-seat.rules` | |
@@ -346,8 +345,7 @@ what others brought along as a hard requirement, without asking rpm: nothing tha
   decision. Usually an app asks `haled` for `firewall_add_port`, as Send does for `4253/tcp`: the person approves it and can take it back.
 - **Test:** in a test machine, a start, a start that fails, and an update. **Tag:** `image`. **Existing computers:** all of it arrives with
   the update. bootc adds and removes kernel arguments and leaves alone what was added on that computer. Files that are in `/var` already
-  keep their old SELinux label; a line `Z PATH` in a file in `/usr/lib/tmpfiles.d` would set the new one at each start (not tried yet). The
-  finished policy lies in `/etc/selinux`: where somebody used `semodule`, `semanage` or `setsebool -P`, new rules of Hale do not arrive.
+  keep their old SELinux label; a line `Z PATH` in a file in `/usr/lib/tmpfiles.d` would set the new one at each start (not tried yet).
 
 ## Change the installer
 
@@ -370,8 +368,8 @@ stopped at any moment, and it never touches a disk that the person did not choos
 
 - **Test:** `make check`. `make pictures` writes every page to `build/pictures`; after a wanted change
   `HALE_UI_ACCEPT=1 cargo test -p hale-installer --test pictures` replaces the kept ones. `hale-install run --dry-run < plan.json` only
-  prints the commands. `play.py` plays the pages in QEMU with an engine that only pretends.
-  [An installation](testing.md#example-an-installation) from a new medium comes last.
+  prints the commands. `play.py` plays the pages in QEMU with an engine that only pretends; how to call it stands at its top. Last comes
+  [an installation](testing.md#example-an-installation) from a new medium.
 
 ## Change the boot screen or the boot menu
 
@@ -387,23 +385,24 @@ Nearly all words are pictures, because neither fonts nor languages are there so 
   are in `build/starts`. A fault here can keep a computer from starting or from asking for its disk password, so try an
   [encrypted installation](testing.md#example-an-installation) too.
 - **Tag:** `boot`. **Existing computers:** the boot screen is part of the initramfs and comes with the update. The menu is copied to `/boot`
-  ten seconds after the login screen (`hale-boot-good.timer`), so it is the new one from the second start on. `grub/05_hale.cfg` and
-  `grub/30_uefi-firmware.cfg` were taken into `grub.cfg` during the installation and never change again: what may have to change belongs
-  into `hale.cfg`. The menu of the medium comes with the next medium.
+  ten seconds after the login screen (`hale-boot-good.timer`), so it is the new one from the second start on. Two files in `grub/` reach
+  new installations only: see the traps of [boot](repositories.md#boot). The menu of the medium comes with the next medium.
 
 ## Move to a new Fedora
 
-**A new Plasma, or anything else, inside the same Fedora** comes by itself with the next release: nothing holds a version, and nothing warns
-you. After a large step go through step 3 below. **A new Fedora** is a project of its own, with the owner. Work on branches, and build on
-Google Colab.
+**A new Plasma, or anything else, inside the same Fedora** comes by itself with the next release, and nothing warns you. After a large step
+go through step 3 below. **A new Fedora** is a project of its own, with the owner. Work on branches, and build on Google Colab.
 
-1. The number stands in `tooling/colab/prepare-base.sh`, `image/Containerfile`, `rootfs/usr/lib/os-release` of `image` and `iso`,
-   `image/packages/prune.txt` (`f45-…`), `image/tests/image.sh` (`F45*`), `iso/build/10-packages.sh` (`--releasever=45`),
-   `core/data/share/policy.json` (`fedora-toolbox:45`, five times), and in `docs/architecture.md` and `docs/building.md` of `hale`.
+1. The number stands in five repositories. This finds the places, from the folder that holds them:
+
+       for r in core hale image iso tooling; do
+           git -C $r grep -nE 'fedora-(bootc|toolbox):45|(releasever|VERSION_ID)=45|[Ff]45|(release|Fedora) 45'; done
+
+   In `tooling/colab/build-image.sh` the day changes along on which that Fedora came out; packages are sorted into layers by it.
    `HALE ?= 45` in `memo-package/Makefile` is something else: the oldest Hale that a new Memo works with.
 2. **The address `ghcr.io/hale-linux/hale:45` stays `45`** for as long as computers shall get updates. It is the name of the channel, not
-   the version of Fedora. So nothing changes in the workflows, in `tooling/colab/{publish,release}-image.sh`, in the installer or on the
-   medium.
+   the version of Fedora. So nothing else changes in the workflows, and nothing in `tooling/colab/{publish,release}-image.sh`, in the
+   installer or on the medium.
 3. What depends on Plasma: `make check HALE_TREE=/path/to/image` in `theme` (settings that nobody reads any more), the scenes of `desktop`,
    `theme` and `design` in the new image, the icons that programs ask for in `brand/internal/icons/testdata/asked.txt`, and the
    [files that were copied](repositories.md#files-of-others-that-hale-copied).
@@ -421,12 +420,13 @@ The owner creates it. It is public from the first push on.
 2. `image/parts.txt`: its name, at the place where its layer belongs. A later part may replace files of an earlier one.
 3. `image/release/versions.txt`: `NAME - COMMIT`, small letters and `-` only, then all 40 digits. **Without this line no tag of it counts.**
 4. `image/.github/workflows/release.yml`: its name in one of the two lines with `parts.sh` in the step *Parts*.
-5. New compilers: `tooling/colab/toolchains.sh`.
+5. New compilers: `tooling/colab/toolchains.sh`, with version and checksum. The line runs `make check` of a new tag on Ubuntu, as root;
+   programs that only this needs are fetched in `image/release/check.sh`.
 6. The lists for readers: [repositories.md](repositories.md) and the command that fetches everything in
    [AGENTS.md](../AGENTS.md#the-first-ten-minutes); the README and `docs/building.md` of `hale`.
-- **Test:** `bash tests/release.sh` in `image`, without a network; then a whole image on Google Colab.
+- **Test:** `bash tests/release.sh` in `image`, without a network; then [a trial](releases.md#a-trial-with-the-tag-test) with `main=true`.
 - **Tag:** first push everything, then the new repository **and** `image`, because `parts.txt` counts from the newest tag of `image`, while
-  `versions.txt` and the workflow count from its `main`; also `tooling` after step 5.
+  `versions.txt` and the workflows count from its `main`; also `tooling` after step 5.
 
 ## Change the website
 

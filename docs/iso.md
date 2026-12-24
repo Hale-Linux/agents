@@ -16,14 +16,15 @@ A small system on a USB stick that puts Hale on a disk. It is needed once per co
 
 24 December 2026:
 
-* **Nobody can download a medium yet.** The website shows *Read how to install* in place of a button, because `Download` in its `release.go`
-  is empty. `Size` and `Sum` there belong to a large medium of 0.2.1 that is made already.
+* **People cannot download a medium yet.** The website shows *Read how to install* in place of a button, because `Download` in its
+  `release.go` is empty. `Size` and `Sum` there belong to a large medium of 0.2.1 that is made already.
 * The place for downloads is a storage of the owner. Its public address of the kind `*.r2.dev` is blocked by internet providers in Turkey,
   so the download needs an address on a domain of its own as well. **There is none yet.** Ask the owner; do not take one yourself.
-* The media of 0.2 were made without the part `memo-package-medium`. On them nobody can sign in to a subscription for Memo during the
-  installation, only after the first login. The command [below](#4-the-medium) has the part.
-* Media are made by hand. No workflow on `main` does it, and no test on `main` tries an old medium with a new image by itself. The branch
-  `try` has a first test of that kind: [HANDOFF.md](../HANDOFF.md#open), point 1.
+* The media of 0.2 and 0.2.1 were made without the part `memo-package-medium`. On them nobody can sign in to a subscription for Memo during
+  the installation: the page is there and fails at once. After the first login it works. Since then `build-iso.sh` and `iso.sh` refuse such
+  a medium, and the installer promises only what its medium can do.
+* Media are made by hand; no workflow does it. That an old one still installs the newest Hale is tried after each release by the workflow
+  [*Try*](testing.md#on-github-try), with the large medium of 0.2.1.
 
 ## When a new one is needed
 
@@ -104,7 +105,7 @@ answer.
   `/etc/fstab`, `/var/home`, `/boot/grub2/custom.cfg`. The new system has to go on reading them, and `hale-firstboot.service` has to go on
   starting when its file is there.
 * **The size.** The medium takes a disk or a free place from 30 GB on, makes a `/boot` of 2 GiB in it, and counts on 12 GB for two versions
-  of the system. `image/tests/image.sh` keeps the initramfs below 75 MB.
+  of the system. `image/tests/image.sh` keeps the initramfs below 100 MB.
 
 The other direction counts too: a **new** medium may install an **old** image, for example the one it carries, a year later. So the
 installer needs an answer for a program that only a newer image has.
@@ -120,7 +121,7 @@ The steps make both kinds. Steps 1 to 4 run as root in the terminal of the build
   themselves; commit and push what they change:
 
       cargo update -p hale-ui                                                 # the toolkit as it is now
-      diff ../memo-package/data/setup.json data/memo.json                     # the choices for Memo are a copy: is each difference wanted?
+      make choices && git diff data/memo.json                                 # the choices for Memo, a copy from ../memo-package
       cargo test -- --ignored flathub                                         # are the offered apps still on Flathub?
 
 * The number of the medium is raised by hand in `iso/rootfs/usr/lib/os-release`, on `main`: `VERSION="0.2.2 (Kurulum)"` and
@@ -128,9 +129,10 @@ The steps make both kinds. Steps 1 to 4 run as root in the terminal of the build
 
 ### 1. A machine and the sources
 
-Ubuntu 24.04, root, thrown away afterwards: a Google Colab machine with 8 cores and 50 GB of memory; less was not tried for whole images. It
-comes from the owner's account, so ask for it. Never do this on the owner's computer: the scripts use fixed paths below `/content` and
-install packages.
+Ubuntu 24.04, root, thrown away afterwards: a Google Colab machine with 8 cores and 50 GB of memory, because `/content/ram` lies in memory.
+It comes from the owner's account, so ask for it. (With less memory a folder on the disk takes that place, before `setup.sh`:
+`mkdir -p /content/ram && mount --bind /content/ram /content/ram`. The release line builds the image like that with 16 GB; no medium was
+made that way yet.) Never do this on the owner's computer: the scripts use fixed paths below `/content` and install packages.
 
     mkdir -p /content/src && cd /content
     git clone https://github.com/Hale-Linux/image line
@@ -161,8 +163,7 @@ differently, on the machine that had built the image, so test the first one of t
 
 **Or an image that you build**, only when you also publish this very image by hand:
 [releases.md](releases.md#publish-an-image-that-was-built-elsewhere). Built again from the same sources, an image has another digest and a
-later date than the published one. Whoever installs from such a medium is offered the published one in Hale Center as "a new version",
-although it is older.
+later date than the published one: whoever installs from such a medium runs, until the next release, an image that nobody else has.
 
     number=0.2.2                                                               # the Hale it becomes
     sed -i -e "s/^VERSION=.*/VERSION=\"$number\"/" -e "s/^PRETTY_NAME=.*/PRETTY_NAME=\"Hale $number\"/" image/rootfs/usr/lib/os-release
@@ -174,22 +175,20 @@ The result is `/content/out/oci`. A `FAIL` comes from `image/tests/image.sh` and
 
 ### 4. The medium
 
-    bash tooling/colab/build-iso.sh --full boot installer tooling memo-package-medium
-    ls /content/ram/live/usr/lib/memo/setup /content/ram/live/usr/share/pki/containers/hale.pub      # sign-in and key are there
+    bash tooling/colab/build-iso.sh --full
     bash iso/tests/iso.sh /content/out/hale.iso
     bash iso/tests/iso.sh /content/out/hale-full.iso                           # both have to end with "all checks passed"
 
-Without `--full` only the small one is made, and step 3 is not needed. `iso.sh` looks for the key but not for the sign-in; that is what the
-second line is for. The commands in [building](https://github.com/Hale-Linux/hale/blob/main/docs/building.md) leave out
-`memo-package-medium`.
+Without `--full` only the small one is made, and step 3 is not needed. Names of parts are not given: which ones belong on a medium stands in
+the script.
 
 | What you see | Way out |
 |---|---|
-| `no such part: NAME` | `parts.sh NAME` first; `memo-package-medium` comes from `parts.sh memo-package` |
-| `the part brand with its pictures is missing` | `parts.sh brand` |
+| `the part NAME is missing` | `parts.sh NAME` first; `memo-package-medium` comes from `parts.sh memo-package` |
 | `/content/ram/base is incomplete, remove it first` | an earlier try was cut off: `rm -rf /content/ram/base`, run it again |
 | it stops while installing packages or at the settings | read the end of `/content/jobs/live-packages.log` or `live-system.log` |
 | `FAIL  size is at most …` | a package brought much along, see `/content/ram/live/usr/share/hale-packages.txt`; then `iso/prune.txt` |
+| `FAIL  can sign in to a subscription`, `it says: …` | the program of `memo-package-medium` does not run with the libraries of the medium |
 
 Give the large one its name and a sum without a path, and take the files off the machine, which deletes everything when it ends:
 
@@ -199,25 +198,27 @@ Give the large one its name and a sum without a path, and take the files off the
 
 In [test machines](testing.md#test-machines), on a computer with KVM and 4 GB of free memory. The repositories lie side by side.
 
-    make -C tooling build && mkdir -p ~/.cache/hale/iso ~/.cache/hale/vm       # both folders have to exist
+    make -C tooling build && mkdir -p ~/.cache/hale/iso
     cp hale-0.2.2.iso ~/.cache/hale/iso/hale-full.iso && cp hale.iso ~/.cache/hale/iso/
 
-**Without the pages.** `plan.json` holds the answers of a person. A complete one, what each field allows, what the script prints and how to
-look at the result: [an installation](testing.md#example-an-installation). A new medium has to pass these:
+**Without the pages.** `plan.json` holds the answers of a person; `tooling/vm/plans/` has two. What each field allows, what the script prints
+and how to look at the result: [an installation](testing.md#example-an-installation). A new medium has to pass these:
 
 | Try | How; each time with a new disk |
 |---|---|
 | the large one without internet | `bash tooling/vm/test-install.sh -i ~/.cache/hale/iso/hale-full.iso plan.json -offline` |
-| the small one, which installs the published system | `bash tooling/vm/test-install.sh plan.json` |
+| the large one with internet | the same without `-offline`: the second line says `same`, or `newer` when a newer Hale is out by now |
+| the small one, which installs the published system | `bash tooling/vm/test-install.sh plan.json`, with the registry as [`source`](testing.md#other-images) |
 | an old BIOS | `-bios` at the end of the first command |
 | Secure Boot | `-secureboot` there; it needs a file once, and `hale-vm` says how to make it |
+| in English | with the plan `en.json` |
 | an encrypted disk | in the plan `"encrypt": true` and a `"passphrase"` of at least 8 characters |
 
 Each time log in, look at the desktop, and run [check-system.sh](testing.md#check-systemsh): it has to end with `all checks passed`.
 
-**With the pages.** `test-install.sh` always installs the system that the large medium carries, also with internet. Whether a medium takes a
-newer one is seen only on the pages. This is its most important property, and it shows only when the medium is older than the published
-Hale. So keep the media, and try the oldest one that people have as well:
+**With the pages.** That is how people install, and `test-install.sh` does not show them. The most important property of a medium is that it
+takes a newer system from the internet, and this shows only when it is older than the published Hale. So keep the media, and try the oldest
+one that people have as well:
 
     tooling/build/hale-vm -n pages start -mem 3072 -disk "$HOME/.cache/hale/vm/pages.qcow2:40G" -iso OLD.iso -disk-first
     tooling/build/hale-vm -n pages shot page.png                               # then key enter, key tab, type TEXT … page by page
