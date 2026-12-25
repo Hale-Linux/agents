@@ -70,14 +70,16 @@ Not in the image:
   protects the computer is the signature: `/usr/share/containers/policy.json` refuses everything from `ghcr.io/hale-linux` that was not
   signed with the key of `/usr/share/pki/containers/hale.pub`.
 * What was not built after the present version is never installed by itself, and neither is what somebody took back or went back from.
-* **The person is told once for each version** by `hale-session`, "The system update is ready", also at the login when it got ready before
-  (up to 0.2.1 only while somebody was logged in). Hale Center always shows it, with *Restart* on the pages Status and Updates and *Cancel*
-  on Updates. The strip says nothing.
+* **The person is told once for each version** by `hale-session` in the name of Hale Center, "The system update is ready", also at the login
+  when it got ready before (up to 0.2.1 only while somebody was logged in). A click on the message opens the page Updates, its button
+  *Restart* opens Plasma's question before a restart, and Hale Center when there is no such question to be had. The button came after 0.2.2.
+  Hale Center always shows the update, with *Restart* on the pages Status and Updates and *Cancel* on Updates. The strip says nothing.
 * A newer version takes the place of one that waits. **Versions in between are skipped**: a computer can come from any older version.
   **Everybody gets a version at once**: there is no group that tries it first.
 * To switch it off on one computer: `{ "updates": "off" }` in `/etc/hale/policy.json`. There is no button for it. The updater of Fedora's
   base, `bootc-fetch-apply-updates.timer`, stays switched off: it would restart the computer by itself.
-* The code, in `core`: `cmd/hale/main.go` (moment), `internal/cli/act.go`, `internal/action/system.go`, `internal/session/flow.go`.
+* The code, in `core`: `cmd/hale/main.go` (moment), `internal/cli/act.go`, `internal/action/system.go`, `internal/session/flow.go`; for the
+  message `internal/session/tell.go` and `center.go`.
 
 ### When a person asks for it
 
