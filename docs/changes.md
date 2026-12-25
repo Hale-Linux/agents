@@ -298,6 +298,15 @@ of the newest Hale comes by itself (`assets/version.js`).
 `go run . -docs FOLDER`. Look at `build/` in a browser, 390, 820 and 1440 pixels wide. The run:
 `gh run list -R Hale-Linux/hale-linux.github.io -L 3`. If it fails the old site stays; *Run workflow* under *Actions* tries again.
 
+**Its address is https://hale.memocpp.com**; `hale-linux.github.io` leads there. The name stands in the DNS of the owner at Cloudflare, as a
+`CNAME` to `hale-linux.github.io` behind Cloudflare's proxy, and in this repository under *Settings, Pages, Custom domain*. Do not clear it
+there: anybody on GitHub could claim it then, and the old address would be the only one. What the proxy means:
+
+* Cloudflare gives the certificate. GitHub gets none of its own, so *Enforce HTTPS* stays off, and the old address leads to `http://`. The
+  first script in `templates/parts.html` goes on to `https://`.
+* Browsers keep a style sheet or a script for four hours. So `asset` in `main.go` puts a number behind the name that changes with the
+  file: always write `{{asset "NAME"}}`. Pictures have no such number. One that must be seen at once needs a new name.
+
 ## Change the documents
 
 They are for people who use Hale, in `hale`: English in the root and in `docs/`, Turkish below `tr/` with the same names. Change both, and

@@ -20,7 +20,7 @@ A small system on a USB stick that puts Hale on a disk. It is needed once per co
   and through its pages with an old BIOS, with UEFI and with Secure Boot.
 * It lies in a storage of the owner, at `https://haledata.memocpp.com/`; the owner joined that name to it on 25 December. The storage also has
   an address of the kind `*.r2.dev`. **Do not hand that one out:** lines in Turkey cut it often (8 of 12 connections that morning).
-  `hale.memocpp.com` is kept for the website: do not use it for files.
+  `hale.memocpp.com` is the website: do not use it for files.
 * The media of 0.2 and 0.2.1 were made without the part `memo-package-medium`. On them nobody can sign in to a subscription for Memo during
   the installation: the page is there and fails at once. After the first login it works. Since then `build-iso.sh` and `iso.sh` refuse such
   a medium, and the installer promises only what its medium can do.
