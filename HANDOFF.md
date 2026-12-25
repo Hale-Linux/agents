@@ -4,23 +4,20 @@ Where the project stands, for whoever takes it up next. **Whoever changes the st
 no longer true, do not add a diary. What belongs here and what does not: [Keeping this page](#keeping-this-page). History is in the commits
 and in the [releases](https://github.com/Hale-Linux/image/releases).
 
-*Last change: 24 December 2026*
+*Last change: 25 December 2026*
 
 ## Now
 
 | | |
 |---|---|
-| Version | **0.2.1 beta**, out since 24 December 2026 |
+| Version | **0.2.1 beta**, out since 24 December 2026, made of [versions.txt](https://github.com/Hale-Linux/image/blob/main/release/versions.txt) |
 | Channel | `ghcr.io/hale-linux/hale:45` for every computer; `hale:test` for nobody, today a trial that calls itself 0.2.2 |
-| What it is made of | [versions.txt](https://github.com/Hale-Linux/image/blob/main/release/versions.txt) |
 | How it gets out | through the release line in `image`. It has not brought out a version yet and its clock is switched off: [Open](#open), 1 |
 | Base | Fedora bootc 45, Plasma 6.8 |
 | Memo | 5.3.0 and five commits more (`7276219c`). Its tag `v5.3.1` waits for the next release; `memo-package` on `main` is made for it |
 | Tags | every repository but `agents` has `v0.2.1` as its first version tag; tags such as `0.2` in `image` are the numbers of Hale itself |
-| Waiting for a tag | most of the repositories. In a clone of `image`, `release/newest.sh --main release/versions.txt` lists them |
-| Waiting for a medium | `installer` and `iso` |
-| Medium | one for 0.2.1 is made, but nobody can download it: `Download` in `release.go` of the website is empty. [What it lacks](docs/iso.md#where-this-stands) |
-| Website | https://hale-linux.github.io |
+| Waiting for a tag | most of the repositories: `release/newest.sh --main release/versions.txt` in a clone of `image` lists them. `tooling` and `image` [have to be in the first release](docs/releases.md#where-this-stands) |
+| Medium | one for 0.2.1 is made, but the website does not offer it: `Download` in its `release.go` is empty. [What it lacks](docs/iso.md#where-this-stands). What came to `installer` and `iso` since waits for the next one |
 
 ## Branches
 
@@ -28,12 +25,17 @@ and in the [releases](https://github.com/Hale-Linux/image/releases).
 |---|---|---|
 | `main` | every repository | what the next tag sends out |
 | `wip` | `core`, `design`, `desktop`, `center`, `memo-package` | widgets and free shapes, see below |
-| `second` | `core` | two repairs of updates: computers look for a new version on every connection, and say what stands in its way. Somebody was at work there on 24 December: do not push to it |
-| `wip`; `second` | `apps`, `brand`, `installer`, `theme`, `ui`; `installer`, `boot` | nothing that `main` does not have |
+| `second` | `core`, `boot`, `installer` | repairs, see below. Somebody was at work there on 25 December: do not push to it |
+| `wip` | `apps`, `brand`, `installer`, `theme`, `ui` | nothing that `main` does not have |
 | `attack`, `release-0.2`, `screens`, `login`, `new-look` | `guard`, `hale`, `installer`, `ui`, `desktop` | old; all of it is on `main` |
 
 Tag only what is on `main`: the release line looks at tags and not at branches, so a tag on `wip` reaches everybody too. Do not merge `wip`
 into `main` without the owner. Repairs go to `main` and are then taken into `wip`, not the other way round.
+
+**`second`** goes to `main` when it is finished. `core`: computers look for a new version on every connection and say what stands in its
+way. `boot`: a start is good only when the login screen was really shown, and a session in Windows beside Hale is no failed start.
+`installer`: after a failure it takes the system of the medium. Then these follow: [when an update waits](docs/system.md#by-itself),
+[the black login screen](docs/troubles.md#a-computer-that-does-not-start), [what an old medium does](docs/iso.md#what-an-old-medium-does).
 
 ## `wip`: widgets and free shapes
 
@@ -49,17 +51,17 @@ Hale shows in a sandbox. And the strip, the side panel, the field and the activi
 | `design` | `hale-design widget put`, `show`, `move`, `remove`, with undo; the fields for the shapes; two ready designs with widgets, `gozlemevi` and `masa` |
 | `desktop` | the program `hale-widgets` that shows them, its filter (`internal/shield`) and its data (`internal/feed`); rules and examples in `widgets/` |
 | `center` | the page *Memo* lists what widgets were allowed, and takes it back |
-| `memo-package` | patches 0061 to 0064: Memo writes widgets, looks whether they work and repairs them. Its 0060 is on `main` as 0049 |
+| `memo-package` | patches 0061 to 0064: Memo writes widgets, looks whether they work and repairs them. The ones before are on `main` |
 
 Read first, on `wip`: chapter 8 of `CONTRACTS.md` in `core`; the chapter *Widgets* in the README of `desktop`; the chapters *Shapes of the
 strip and the sheets* and *look.json* in the README of `design`.
 
 **What is missing**, in the order in which it is best done:
 
-1. `main` has to go into `wip`. On 24 December there was one conflict each in `core` (`CONTRACTS.md`), `desktop` (`Makefile`) and `center`
-   (`src/app/jobs.rs`), none in `design`; `git merge-tree --write-tree --name-only origin/main origin/wip` shows them without changing
-   anything. In `memo-package` the patches have to move as well: `main` has written its series anew. [How](#to-take-it-up). Whether the tests
-   pass afterwards was not tried.
+1. `main` has to go into `wip`. On 25 December there were conflicts in `core` (`CONTRACTS.md`, `internal/worldtest/worldtest.go`), `desktop`
+   (`Makefile`) and `center` (`src/app/jobs.rs`), none in `design`. `git merge-tree --write-tree --name-only origin/main origin/wip` shows
+   them without changing anything. In `memo-package` the patches have to move as well: `main` has written its series anew.
+   [How](#to-take-it-up). Whether the tests pass afterwards was not tried.
 2. `image` knows nothing of it yet. The program `qml` of Qt draws the widgets, and no list in `image/packages/` names it. `hale-widgets`
    looks for it as `/usr/libexec/hale-qml`, `/usr/bin/qml-qt6` and `/usr/bin/qml6` (`cmd/hale-widgets/box.go`). It also needs `pactl`; look
    whether the image has it.
@@ -81,27 +83,31 @@ real computer: take these as not tested.
 
 ### To take it up
 
-`core` first, then `design`, `desktop` and `center`: `git switch wip && git merge origin/main && make check`. Then `memo-package`, with a
-clone of Memo beside it that has the patches of `main` ([step 1](docs/memo.md#1-a-clone-with-the-changes-in-it)):
+Best in a folder of its own with fresh clones. First `git switch wip` in `core`, `design`, `desktop` and `center`; the others stay on `main`.
+Tests read their neighbours, and `core` leaves its comparison with `design` out in silence when that is on `main`. Then in each of the four,
+`core` first: `git merge origin/main && make check`. At last `memo-package`, with a clone of Memo beside it that has the patches of `main`
+([step 1](docs/memo.md#1-a-clone-with-the-changes-in-it)):
 
     git -C memo-package worktree add ../memo-wip origin/wip                    # the old series with its 64 patches
     cd memo-hale && git checkout -B old 7276219c && git am --3way ../memo-wip/patches/*.patch
     git checkout main && git cherry-pick old~4..old                            # stops at handoff.md, which stays as Memo has it:
     git checkout --ours handoff.md && git add handoff.md && GIT_EDITOR=true git cherry-pick --continue
-    cd ../memo-package && git switch wip && git merge origin/main              # README.md: keep both; scripts/patches.sh: that of main
-    git rm patches/006[0-4]-*.patch && make patches MEMO_SRC=../memo-hale      # writes 0050 to 0053 and tests/0057
+    cd ../memo-package && git worktree remove ../memo-wip && git switch wip
+    git merge origin/main                                                      # README.md: keep both; scripts/patches.sh: that of main
+    git rm patches/006[0-4]-*.patch && make patches MEMO_SRC=../memo-hale      # writes four new ones, and one in tests/
 
 ## Open
 
 The heaviest first. Each point ends with what has to be true before it is deleted here.
 
-1. **The release line has not brought out a version yet.** It was made anew and is on `main` since the evening of 24 December. Two trials
-   with what was on `main` went through the whole line, the last one with Memo 5.3.1 and with `image` at `911a6a8`
-   ([run](https://github.com/Hale-Linux/image/actions/runs/51676529268)), and an installed 0.2.1 took the first one in Hale Center
-   ([run](https://github.com/Hale-Linux/image/actions/runs/51678091969)). Not run yet: what came to `image` after `911a6a8`, and what happens
-   only with the tag `45`, such as the issues, the second try and the lasting name of a version. ***Clock* is switched off by hand, so a tag
-   starts nothing.** *Done when the owner has let it be [switched on](docs/releases.md#hold-the-line), a tag has reached `45` by itself, and
-   the run of `try.yml` after it was green.* Then [the chapter about it](docs/releases.md#where-this-stands) goes as well.
+1. **The release line has not brought out a version yet.** It is on `main` since the evening of 24 December. Three trials with what was on
+   `main` went through it, the last one with Memo 5.3.1 and `image` at `5ffdbed`
+   ([run](https://github.com/Hale-Linux/image/actions/runs/51683830742)). The medium of 0.2.1 installed this one, and an installed 0.2.1 took
+   it, in Hale Center and by itself ([run](https://github.com/Hale-Linux/image/actions/runs/51688451406)). Not run yet: what came to `main`
+   after that, and what happens only with the tag `45`, such as the issues, the second try and the lasting name of a version.
+   ***Clock* is switched off by hand, so a tag starts nothing.** *Done when the owner has let it be
+   [switched on](docs/releases.md#hold-the-line), a tag has reached `45` by itself, and the run of `try.yml` after it was green.* Then
+   [the chapter about it](docs/releases.md#where-this-stands) goes as well.
 2. **The pictures of the ready designs on the website** (`assets/looks/`, all but `menu.webp` and `panel.webp`) show the strip as it was
    before 0.2.1. How they are made: *Build and test* in the README of `design`. *Done when the strip in them is the present one.*
 3. **Documents that are behind.** *Done when they say what is, in English and Turkish.*
@@ -112,13 +118,10 @@ The heaviest first. Each point ends with what has to be true before it is delete
 5. **Never tested:** a real computer; *Send* with a real phone; a sign-in to a real account up to its end; an installation beside a real
    Windows (only beside a disk that looks like one, `tooling/vm/windows-disk.sh`). There was no independent security review, and
    `hale-guard` only watches: its mode is `watch`. *Done, one by one, when somebody did it and wrote down on what.*
-6. **Memo's own way of updating** is built in and does nothing, because it has neither an address nor a key: Memo comes with the image. After
-   0.2.1 the image does not switch its units on, and the installer calls it only where the key is. *Done when the owner has said whether it
+6. **Memo's own way of updating** is built in and does nothing, because Memo comes with the image. *Done when the owner has said whether it
    stays, and if not, when it is out of every place in [this list](docs/memo.md#the-former-update-channel).*
-7. **Small ones.**
-   * `apps` names a toolkit that does not follow the language chosen in KDE's settings; `ui` does since `51b5149`.
-     [How to renew it](docs/repositories.md#the-toolkit).
-   * Chapter 5 of the contract does not name `mark`, by which the engine knows the disk that a person chose. The README of `installer` does.
+7. **Chapter 5 of the contract does not name `mark`**, by which the engine knows the disk that a person chose. *Done when it says what the
+   README of `installer` says.*
 
 ## Only the owner can do
 

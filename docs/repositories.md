@@ -34,8 +34,9 @@ exactly these repositories for a newer tag `vN.N.N` ([releases.md](releases.md))
 - `installer` and `iso` exist on the medium only. It is made by hand and rarely ([iso.md](iso.md)); a tag there is a note, nothing more.
 - `tooling` has a line although nothing of it is on a Hale computer: the line builds and signs with its scripts, as its last tag has them.
 - `image` has two kinds of tags: `v0.2.1` as every repository has it, and `0.2.1`, a release of Hale, which nobody sets by hand.
-- In `image` the workflows and `release/` count from `main` at once, without a tag. What goes into the system (`packages/`, `rootfs/`,
-  `build/`, `selinux/`, `parts.txt`) counts from the next tag on. After a release the line commits to `main`: pull first.
+- In `image` the workflows, `release/`, `signing/` and a raised `VERSION` in `os-release` count from `main` at once, without a tag. What
+  goes into the system (`packages/`, `rootfs/`, `build/`, `selinux/`, `parts.txt`) counts from the next tag on. After a release the line
+  commits to `main`: pull first.
 
 ## Side by side
 
@@ -127,19 +128,15 @@ Only what is special. The targets above are not repeated.
 
 ### desktop
 
-- **Names:** `strip`, `field` (search and start view), `panel` (the side panel, the chat with Memo), `flow` (the activity), `clock`.
-- **Folders:** `module/` what all of them share (`Look.qml`, `Words.qml`, `Session.qml`, `Ranking.js`, …);
-  `plasmoids/org.halelinux.{strip,field,panel,flow,clock}`; `wallpapers/`; `layout/` the first arrangement; `cmd/hale-field` leads KDE's
-  search keys to the field; `defaults/`; `tools/`; `tests/session/` scenes in a real Plasma without a screen.
+- **Folders:** `plasmoids/org.halelinux.{strip,field,panel,flow,clock}` (`panel` is the chat with Memo, `flow` the activity); `module/` what
+  all of them share (`Look.qml`, `Words.qml`, `Session.qml`, `Ranking.js`, …); `wallpapers/`; `layout/` the first arrangement;
+  `cmd/hale-field` leads KDE's search keys to the field; `defaults/`; `tools/`; `tests/session/` scenes in a real Plasma without a screen.
 - **Installs:** `/usr/lib64/qt6/qml/org/halelinux/desktop/`, packages below `/usr/share/plasma/`, `/usr/libexec/hale-field` (not in
   `libexec/hale`), and `hale-strip.service`, which it links to `plasma-workspace.target` itself.
 - **Commands:** the pieces of `make check` are `make lint`, `make test` (Go, and QML against the pretended service in `tests/fake-session`)
   and `make session` (scenes in a real Plasma). `tests/session/run.sh -h` explains more.
-- **Needs** qmllint, qmltestrunner, qsb and Python 3; the scenes also `bwrap`, `dbus-daemon`, KWin and plasmashell. `HALE_RUN` and
-  `HALE_ROOT` run the tools inside an unpacked system instead; an example is at the top of `tests/lint.sh`.
-- **Traps:** without qmllint the check fails. `HALE_LINT=optional` lets it pass, and then the QML was not checked. "the scenes in
-  tests/session were NOT played" at the end of `make check` is no failure, but half of the test is missing; `make session` alone fails then.
-  `layout.js` counts for new people only; for everybody else there are `cmd/hale-field/mend.js` and
+- **Traps:** without qmllint the check fails, and without Plasma it passes with half of the tests: [what is left
+  out](testing.md#1-the-part-make-check). `layout.js` counts for new people only; for everybody else there are `cmd/hale-field/mend.js` and
   `layout/shells/org.kde.plasma.desktop/contents/updates/`. After a change of a shader run `tools/shaders.sh` and commit the `*.qsb`. A
   colour in the QML fails the check. Code files have at most 500 lines, also in `theme`.
 
@@ -152,8 +149,6 @@ Only what is special. The targets above are not repeated.
   its units, and `/usr/lib/environment.d/60-hale.conf`, which puts `/usr/share/hale/xdg` into the search path.
 - **Commands:** `make generate` is the first half of `make build`: settings and colours. `HALE_TREE=TREE make check` also asks whether a
   program in that system knows each setting in `defaults/xdg`. `tests/session/run.sh` plays lock screen, logout and windows (README).
-- **Tests:** night and day are complete, readable and different; every element that Plasma asks for is there; `hale-mood`; the shell parts.
-- **Needs** qmllint with Plasma's modules; `HALE_RUN`, `HALE_ROOT` and `HALE_LINT` as in `desktop`.
 - **Traps:** a default is no command: it does not reach somebody who has chosen something else. What is in `defaults/skel` reaches new
   people only. What has to be copied into the home folder or `/var` is kept up to date by programs of this repository (README, *Settings*).
   "note: dolphinui.rc is from Dolphin …" means: compare the copied toolbar (said only where Dolphin is installed).
@@ -164,8 +159,7 @@ Only what is special. The targets above are not repeated.
   `hale-askpass`), `hale-told` (the words of PAM), `hale-ui-demo`; `tests/vm`, `tests/wayland`.
 - **Installs:** the programs in `/usr/libexec/hale/`, their units, `/etc/greetd/config.toml`, `/usr/lib/pam.d/hale-approve`.
 - **Commands:** `make tokens` copies `tokens.json` from `../brand` (or `BRAND=`). `make pictures` keeps what the tests draw in `tests/out`.
-  `make vm`, `vm-monitors`, `vm-approve`, `vm-login`, `vm-whole`, `vm-kwin` and `vm-core` (with `CORE=`, a `DESTDIR` of `core`) start a real
-  kernel; they want `TREE=`, python3 and `qemu-system-x86_64`, but no KVM. `make desktop TREE=` uses KWin, through proot.
+  `make vm…` starts [a real kernel](testing.md#3-on-a-real-kernel), `make desktop TREE=` uses KWin, through proot.
 - **Tests** compare with the pictures in `tests/pictures` of each crate. After a wanted change: look, then `HALE_UI_ACCEPT=1 make check`.
 - **Traps:** login, approval, installer and password window must never read `~/.config/hale/look.json`: programs of the person can write
   it. Nobody may be locked out: `make vm-login` after changes to the login.
@@ -244,17 +238,15 @@ Only what is special. The targets above are not repeated.
 - **Installs** `/usr/lib/memo/`, `/usr/bin/memo`, `/usr/libexec/hale/hale-memo-update`, a desktop file, units.
 - **Commands:** `make build` fetches Memo at `BASE` and applies the patches, or takes `MEMO_SRC=`, a folder that has them. `make check`
   starts what was built: build first, and end any other Memo. `make patches MEMO_SRC=` and `make newer-memo MEMO_SRC=` renew the patches.
-  `make release KEY= URL= OUT=` packs and signs, and uploads nothing. `make install-medium DESTDIR=` installs what the medium needs.
+  `make install-medium DESTDIR=` installs what the medium needs.
 - **Traps:** the release line takes Memo's newest tag, not `BASE`. Patches that fit one need not fit the other.
 
 ### image
 
 - **Folders:** `packages/{system,desktop,remove,prune}.txt`, and `accounts.txt` with the numbers of service accounts; `rootfs/` files laid
   over the packages; `build/10-packages.sh` to `40-finish.sh`; `parts.txt` the parts in their order; `selinux/`; `signing/`; `Containerfile`.
-- **The release line:** `.github/workflows/` with *Clock*, *Release*, *Publish* and *Try*; the scripts in `release/`: `look.sh`, `newest.sh`
-  and `number.sh` decide what to build, `check.sh` tests a repository, `together.sh` and `fetch.sh` fetch, `start.sh` starts the result,
-  `notes.sh` and `inside.sh` write what is new, `tell.sh` and `arrived.sh` write and close the issues, `follow.sh` lets a test machine follow
-  the tag `test`. How it works: [releases.md](releases.md#from-the-tag-to-the-registry).
+- **The release line:** `.github/workflows/` with *Clock*, *Release*, *Publish* and *Try*, and `release/`, where the first lines of each
+  script say what it does. How it works: [releases.md](releases.md#from-the-tag-to-the-registry).
 - **Tests:** `tests/release.sh` tests the scripts in `release/` and runs anywhere. `tests/image.sh` runs inside the finished system while
   `tooling/colab/build-image.sh` builds it. A whole build that reaches nobody: [testing.md](testing.md#4-the-image).
 - **Traps:** a later part replaces files of an earlier one, and of packages. Parts may write below `/usr` and `/etc` only. A preset for a
@@ -275,7 +267,7 @@ Only what is special. The targets above are not repeated.
 - **Installs,** on the medium only: both programs in `/usr/libexec/hale/`, `hale-installer.service`, `/usr/share/hale/apps.json`.
 - **Tests:** the engine on a computer in memory, where each command fails once; every page as a picture.
 - **Commands:** `make choices` takes over the choices for Memo from `../memo-package`. Pictures of the pages, and playing them in QEMU:
-  [changes.md](changes.md#change-the-installer).
+  [the recipe](changes-system.md#change-the-installer).
 - **Traps:** a change reaches people only with a new medium. It must never write to a disk the person did not see: do not loosen the rules
   about `mark` (README). A sentence that lacks a language of `data/lang/` fails a test.
 
@@ -284,12 +276,11 @@ Only what is special. The targets above are not repeated.
 - **Folders:** `packages.txt`, `prune.txt`, `rootfs/`, `grub/grub.cfg`, `build/`. `tests/iso.sh FILE.iso` checks a finished medium.
 - **Traps:** `tooling/colab/build-iso.sh` builds it, not a command here. `VERSION` in `rootfs/usr/lib/os-release` is raised by hand.
 
-### hale, website, agents
+### hale, website
 
 - **hale:** English in the root and `docs/`, Turkish below `tr/` with the same names. Change both. Only what is true today.
 - **website:** published on every push to `main`, every six hours, and with *Run workflow*. **A broken link in `hale` stops that**, so run
   `go test .` in it after a change in `hale`, too. Its files, and how to look at it: [changes.md](changes.md#change-the-website).
-- **agents:** this guide. When your work makes a sentence here wrong, correct it in the same piece of work.
 
 ## Where does it belong?
 
@@ -305,32 +296,32 @@ Only what is special. The targets above are not repeated.
 | the chat with Memo; clock and calendar; the activity | desktop | `plasmoids/org.halelinux.{panel,clock,flow}` |
 | a default key | design | `internal/schema/fields.go`, then [the lists](#lists-that-have-to-agree) |
 | a ready design; what a design may change | design | `designs/`; `internal/schema` and chapter 8 of the contract |
+| a ready design for everybody from the start | not prepared | [two ways, and what to ask](changes.md#add-a-ready-design) |
 | when the screen goes off or the computer sleeps | theme | `defaults/xdg/powerdevilrc` |
 | when it locks; touchpad and pointer; notices; Alt+Tab | theme | `defaults/xdg/kscreenlockerrc`, `kcminputrc`, `plasmanotifyrc`; `switcher/` |
 | any other setting of a KDE program for everybody | theme | `defaults/xdg` |
 | buttons and frames of windows; how GTK programs look | theme | `defaults/xdg/{kwinrc,breezerc}`; `tools/gtk` |
 | lock screen, logout, picture before the desktop | theme | `shell/contents`, `lookandfeel/common/contents/splash` |
 | Dolphin's toolbar; what is in a new home folder | theme | `defaults/kxmlgui5`; `defaults/skel` |
-| thin or blurred letters; day and night in the terminal | theme | `defaults/fontconfig`; `cmd/hale-mood` |
-| what all apps from Flathub may read or do | theme | `defaults/flatpak/global` |
+| thin or blurred letters; what all apps from Flathub may do; day and night in the terminal | theme | `defaults/fontconfig`; `defaults/flatpak/global`; `cmd/hale-mood` |
 | login; approval; the window that asks for the password | ui | `crates/hale-greeter`, `crates/hale-approve`, `crates/hale-auth` |
 | a button, list or text field in our own programs | ui | `crates/hale-ui`, then [the toolkit](#the-toolkit) |
-| something new that Memo may do; the sentence for a step | core | `internal/action`, steps in [changes.md](changes.md); `internal/words` |
+| something new that Memo may do; the sentence for a step | core | `internal/action`, with [the recipe](changes-system.md#add-an-action-for-the-assistant); `internal/words` |
 | who has to approve what; protected services | core | `CONTRACTS.md` 3.2, `internal/policy`; `data/share/policy.json` |
 | how often computers look for an update; when a download waits | core | `data/systemd/system/hale-update.timer`; `internal/moment` |
 | undo, what is written down; the command `hale`; the first start | core | `internal/engine`, `internal/journal`; `internal/cli`; `internal/firstboot` |
 | an app for everybody (browser, office, game) | none | Flathub, not the image. On offer in `installer/data/apps.json`, `apps/crates/steps/data/used.json` |
-| a wrong or unclear sentence on the screen | the one that shows it | search all repositories for the words; Turkish and English stand side by side |
+| a wrong or unclear sentence on the screen | the one that writes it | search all repositories for a part of it without names and numbers, which are filled in with `%s`. Titles and rows on the approval screen and in the activity come from `core/internal/action` |
 | a page of Hale Center; the problem report | center | `src/pages`; `src/report` |
 | Send, Free Up Space, Backup; the table of First Steps | apps | `crates/{send,space,backup}`; `crates/steps/data/used.json` |
 | prompt, colours, font of the terminal; the words of sudo | terminal | `fish/`, `palette/`, `alacritty/`; `sudo/`, `internal/shell/hale.fish` |
 | picture while starting; disk password; boot menu | boot | `internal/splash`, `internal/words`; `internal/menu`, `grub/hale.cfg` |
 | what the assistant is kept away from | guard | `internal/rules`, `internal/kernel/bpf` |
 | Memo's answers, tools, window | Memo | [memo.md](memo.md): a patch in `memo-package`, or the owner changes Memo |
-| models, providers and assistants on offer | memo-package | `data/setup.json`, then `make choices` in `installer` |
-| when Memo starts; its first settings | memo-package | `systemd/`; `config/config.yaml` |
+| when Memo starts; its first settings; models, providers and assistants on offer | memo-package | `systemd/`; `config/config.yaml`; `data/setup.json`, then `make choices` in `installer` |
 | a package of Fedora in or out; a driver | image | `packages/*.txt` |
 | a service on or off | image | `rootfs/usr/lib/systemd/{system,user}-preset/40-hale.preset` |
+| a new service of our own | the part whose work it does | its unit there, then the preset: [the recipe](changes-system.md#turn-a-service-on-or-off) |
 | a kernel argument; a kernel setting | image | `rootfs/usr/lib/bootc/kargs.d/10-hale.toml`; `rootfs/usr/lib/sysctl.d/60-hale.conf` |
 | what goes without a password (polkit); SELinux | image | `rootfs/usr/share/polkit-1/rules.d/05-hale.rules`; `selinux/hale.cil` |
 | name and version of the system; the keyboard on the screen of a tablet | image | `rootfs/usr/lib/os-release`; `rootfs/usr/share/hale/xdg-touch/kwinrc` |
@@ -367,8 +358,10 @@ in each of them, if the repositories lie side by side: "copy it again", "run 'ma
 
 - **A new name** also needs a field in `brand/tokens.go` and in `theme/tools/tokens/tokens.go`, a line in `build.rs` and `src/tokens.rs` of
   `ui/crates/hale-ui`, one in `Names` in `design/internal/colour/derive.go`, and a property in `desktop/module/Look.qml`.
-- **Written by hand** and found by no test: the colours in `apps/data/icons/make.sh` and `apps/crates/send/page/page.css`, one in
-  `PlainSky.qml` of the wallpaper in `desktop`, and the radius `corner` in `boot/internal/menu/menu.go`.
+- **Written by hand** and found by no test: one colour in `PlainSky.qml` of the wallpaper in `desktop`, the radius `corner` in
+  `boot/internal/menu/menu.go`, `bronze` as `ANSI_COLOR` in `image/rootfs/usr/lib/os-release`, and the accent of the night in one profile
+  picture, `brand/internal/avatars/night.go` (a picture, it may stay). The colours in `apps/data/icons/make.sh` are written by hand as well,
+  but a test holds them against the toolkit: `icons_have_the_colours_of_the_brand` fails until they are changed there.
 - **Tests with real values** change along, such as `theme/tools/tokens/tokens_test.go` and `desktop/tools/tokens/main_test.go`.
 
 ### Go code in vendor folders
@@ -382,17 +375,23 @@ with the copy, `make check`, commit. In `boot` and `design` a test notices each 
 `center`, `apps` and `installer` name one commit of `ui` in their `Cargo.lock`. After a change of `hale-ui` is on `main` of `ui`:
 
     cargo update -p hale-ui      # in center, apps and installer; writes the newest commit of main into Cargo.lock
-    make check                   # the pages are drawn again: look at them, then commit Cargo.lock
+    make check                   # then commit Cargo.lock
     grep -h -A2 'name = "hale-ui"' {center,apps,installer}/Cargo.lock    # beside the repositories: who names which commit
 
-Cargo fetches from GitHub; a `ui` that is not pushed does not count. To bring the change to people, tag `center` and `apps`; `ui` needs a
-tag only for what it installs itself. `installer` waits for the next medium.
+- **`installer` compares with kept pictures** and stops when the change can be seen. Look at the `*.diff.png` in
+  `crates/hale-installer/tests/pictures`, run `HALE_UI_ACCEPT=1 make check`, then `make check` once more: that takes the `*.diff.png` and
+  `*.actual.png` away, which git does not ignore there. Commit the pictures together with `Cargo.lock`.
+- **`center` and `apps` keep none**, so `make check` passes whatever they look like: [draw them](testing.md#2-what-it-looks-like) and look.
+  `apps` stops only when accent, text or bronze have changed ([its icons](#colours-sizes-durations)).
+- Cargo fetches from GitHub; a `ui` that is not pushed does not count. To bring the change to people, tag `center` and `apps`; `ui` needs a
+  tag only for what it installs itself. `installer` waits for the next medium.
 
 ### Lists that have to agree
 
 - **`core/CONTRACTS.md`:** every repository that the chapter names. Change both sides in the same release.
 - **An action of haled:** in `core` `internal/action` (`all` and `kinds.go`), `internal/words`, `internal/memotest` and `CONTRACTS.md` 3.1;
-  then Memo's `internal/agent/tools_os.go` (as a patch). Core's tests name what is missing in `core`, but not in Memo.
+  then, as a patch, three files of Memo: `tools_os.go` and `compact_tools.go` in `internal/agent`, and `internal/mcpserver/system.go`. Core's
+  tests name what is missing in `core`, but not in Memo.
 - **Tiers and modes of approval:** `CONTRACTS.md` 3.2, `core/internal/policy`, `center/src/model/rules.rs`, `ui/crates/hale-approve`.
 - **Fields of a design, limits, defaults:** `design/internal/schema/fields.go`, `CONTRACTS.md` 8, `designParts` in
   `core/internal/action/design.go`, `desktop/module/Design.js`, `ui/crates/hale-ui/src/look.rs`, `theme/defaults/xdg`,
@@ -400,6 +399,12 @@ tag only for what it installs itself. `installer` waits for the next medium.
 - **Ready designs:** `design/designs`, `design/tests/session/*.sh`, `design/README.md`, `hale/docs/design.md` in both languages ("eight
   designs"), in the website `content.go`, `assets/looks.css`, `assets/looks/`.
 - **The logo:** `brand/logo/`, and the copies in `assets/` of the website (`favicon.ico`, `hale.svg`, `hale-lockup-*.svg`).
+- **Buttons:** `ui/crates/hale-ui/src/parts/press.rs`, and drawn by hand in QML: `theme/shell/contents/hale/{Block,Word}.qml` for the lock
+  screen and the logout, which people see beside the login screen, and `desktop/module/{Block,Push,TextAction}.qml`. No test compares them.
+- **How a date and a time are written:** each part has code of its own, and no test compares them. `desktop/module/Format.js` (strip,
+  calendar, chats, activity), `theme/shell/contents/lockscreen/Time.qml`, `date()` in `ui/crates/hale-ui/src/lang.rs` (login),
+  `center/src/time.rs`, `apps/crates/common/src/time.rs`, `internal/cli/show.go` and `internal/action/snapshots.go` in `core`,
+  `boot/libexec/hale-boot-menu`. Desktop and lock screen go by the region, the others by the language. When one is wrong, look at all.
 - **Wallpapers:** `brand/internal/wallpaper/wallpaper.go`, `Pictures.js` in `desktop`, `fields.go` and `pairs_test.go` in `design`.
 - **Default keys:** `design/internal/schema/fields.go`, `desktop/layout/layout-templates` and `desktop/cmd/hale-field/mend.js`,
   `terminal/applications/Alacritty.desktop`, `docs/use.md` of `hale` in both languages.
@@ -419,7 +424,7 @@ tag only for what it installs itself. `installer` waits for the next medium.
 - **The menu of the medium:** `--class` in `iso/grub/grub.cfg` and `Medium` in `boot/internal/words/words.go`; `calm` in the same `grub.cfg`
   and the kernel arguments that `tooling/vm/test-install.sh` looks for (it stops with "other kernel arguments than expected").
 - **The parts:** `image/parts.txt`, `image/release/versions.txt`, the step *Parts* in `release.yml`, `README.md` and `docs/building.md` of
-  `hale` in both languages, and this file: [Add a repository to Hale](changes.md#add-a-repository-to-hale).
+  `hale` in both languages, and this file: [Add a repository to Hale](changes-system.md#add-a-repository-to-hale).
 - **Memo's interface, units and paths:** [What must change together](memo.md#what-must-change-together).
 
 ### Files of others that Hale copied
@@ -437,13 +442,8 @@ tag only for what it installs itself. `installer` waits for the next medium.
 ### What installed computers rely on
 
 - **The channel** `ghcr.io/hale-linux/hale:45`. The name never changes, or computers get no more updates. The version of Fedora, also 45, is
-  another thing: [Move to a new Fedora](changes.md#move-to-a-new-fedora).
+  another thing: [Move to a new Fedora](changes-system.md#move-to-a-new-fedora).
 - **The key** `image/signing/hale.pub`: never replace it. [Why](releases.md#the-signature).
 - **Names** of programs, units, D-Bus services, wallpapers and of the packages `org.halelinux.*` in `desktop` and `theme`. They stand in the
   settings of people and in other repositories. Do not rename one; if you must, search all repositories first.
 - **What media rely on** that were made long ago: [iso.md](iso.md#what-must-not-change-in-the-image).
-
-### A change in several repositories
-
-First change the side that can be made to understand both, the old and the new. Commit and push all of them, copies included, each after its
-`make check`. Then, with the owner's word, set all tags in one go: [Making the tag](releases.md#making-the-tag).

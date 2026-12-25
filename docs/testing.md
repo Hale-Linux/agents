@@ -12,7 +12,7 @@ fails: [troubles.md](troubles.md).
 
 | Changed | Test this too |
 |---|---|
-| a colour or size in `brand` | renew the [copies](repositories.md#what-depends-on-what); `make check` in `ui`, `desktop`, `theme`, `terminal`, `boot`; pictures of `ui` and `center` |
+| a colour or size in `brand` | renew the [copies](repositories.md#colours-sizes-durations), with `make check` in all seven repositories that have one; then the [toolkit](repositories.md#the-toolkit), with the pictures of `ui`, `center`, `apps` and `installer` |
 | `desktop` | the scenes by day and night, in both languages, on a small screen; at the end a test machine |
 | `theme` | its scenes; an update (6), because a new default has to reach people who already have Hale |
 | `ui`: the toolkit | pictures; after `cargo update -p hale-ui` also `make check` and pictures in `center`, `apps`, `installer` |
@@ -31,8 +31,8 @@ fails: [troubles.md](troubles.md).
 | `image/release`, workflows | `bash tests/release.sh` in `image`; a run with the tag `test` (4) |
 | `tooling` | `make check`, which only reads the scripts; then use the one you changed |
 | `installer` | pictures; `play.py` (3); then a **new medium** ([iso.md](iso.md)), because only that brings a changed installer, and an installation (5) |
-| `iso` | a new medium, `bash iso/tests/iso.sh FILE.iso`, an installation with `-offline`, with `-bios` and with `-secureboot` |
-| something that [old media](iso.md#what-must-not-change-in-the-image) rely on | an old small medium with `hale:test` as the [`source`](#other-images) of the plan; after the release the workflow [*Try*](#on-github-try) |
+| `iso` | a new medium ([iso.md](iso.md)), an installation with `-offline`, with `-bios` and with `-secureboot` |
+| something that [old media](iso.md#what-must-not-change-in-the-image) rely on | before the release [*Try*](#on-github-try) with `tag=test`, whose job `newest` installs the trial from the large medium of 0.2.1; and an old small medium with `hale:test` as the [`source`](#other-images) of the plan |
 | the website, documents in `hale` | `go test .` in the website's repository, with `hale` beside it: it finds broken links in both languages |
 
 ## The levels
@@ -47,13 +47,12 @@ fails: [troubles.md](troubles.md).
 | 6. An update | 5 with the older image, then `tooling/vm/test-update.sh`; on GitHub [*Try*](#on-github-try) | two images | the signature, unless the image comes from `ghcr.io` |
 | 7. The installed system | `tooling/vm/check-system.sh` inside | a root shell in it | whether it looks right |
 
-Times that are known, from GitHub's machines on 24 December 2026, in minutes: a full run of *Release* 27, *Publish* 2 to 7, *Try* 10,
+Times that are known, from GitHub's machines on 24 December 2026, in minutes: a full run of *Release* 27, *Publish* 2 to 7, *Try* 14 to 21,
 making a medium 4 to 6, an installation (5) 3 to 4, an update with its checks (6) 4. The others were never measured.
 
 ## 1. The part: `make check`
 
-It passed when `make` ends with 0. That is not all: some parts are left out when a tool is missing, and the exit status is 0 all the same.
-Read the output for them:
+It passed when `make` ends with 0. But some parts are left out, without failing, when a tool is missing. Read the output for them:
 
     make check > /tmp/check.log 2>&1; echo "exit status $?"; grep -nE 'NOT |left out|skipping|^note:' /tmp/check.log
     go test -v ./... 2>&1 | grep -B1 -e '--- SKIP'       # Go: single tests that were left out, and why
@@ -76,7 +75,6 @@ Read the output for them:
 
 * `HALE_LINT=optional make check` lets `desktop` and `theme` pass without Qt's tools. The QML is then **not** checked: say so in the report.
 * An unpacked system can stand in for a missing Plasma: `HALE_RUN` and `HALE_ROOT`, explained at the top of `tests/lint.sh` in both.
-* `image`, `iso` and `hale` have no Makefile. `image/tests/image.sh` runs in every build, inside the finished tree.
 
 ## 2. What it looks like
 
@@ -109,8 +107,7 @@ scene of your own; `play`, `shot`, `see`, `hands` and `check` come from `tests/s
     END
     bash tests/session/run.sh -l en -m day /tmp/mine.sh       # build/session/mine-waiting.png, mine-panel.png
 
-The scenes of `design` are played with the same script (see its README), those of `theme` with its own `tests/session/run.sh`, on the build
-machine.
+The scenes of `design` are played with the same script (see its README), those of `theme` with its own, on the build machine.
 
 With a screen, but without Hale:
 
@@ -154,7 +151,6 @@ A whole image that reaches nobody, from what is on `main` in every repository, t
 * It runs `make check` of every repository that changed, builds everything, runs the tests of Memo and of the image, installs the image into
   a file, starts it, and lets the published Hale take it as an update. What passes is published as `ghcr.io/hale-linux/hale:test`, signed
   like every release. The number inside is the one the next release would get.
-* Nobody logs in, sets Memo up or sees the screen.
 * When it fails: [troubles.md](troubles.md#a-failed-release-run). More about trials: [releases.md](releases.md#a-trial-with-the-tag-test).
 
 Without publishing, on the build machine: `build-image.sh` runs `image/tests/image.sh` and bootc's own checks. They passed when it says
@@ -210,9 +206,8 @@ A sentence on the page *Updates* of Hale Center was changed.
     HALE_CENTER_OUT=tests/out/pictures make test
 
 Look at `tests/out/pictures/updates/`: `ordinary`, `long`, `empty` and `broken`, the smallest size (760x520) and a large one, `tr` and `en`,
-`Night` and `Day`. The longest word fits, nothing is cut, both languages say the same.
-
-With a screen, play an update with `fake-hale` ([above](#2-what-it-looks-like)): it approves after six seconds and downloads for 18.
+`Night` and `Day`. The longest word fits, nothing is cut, both languages say the same. With a screen, play an update with `fake-hale`
+([above](#2-what-it-looks-like)): it approves after six seconds and downloads for 18.
 
 When the program speaks to `haled` in another way than before, on the build machine as root, with `core` and `ui` beside it:
 
@@ -256,17 +251,14 @@ outside of the repositories and change what you need:
     cd tooling
     bash vm/test-install.sh -i ~/.cache/hale/iso/hale-full.iso vm/plans/tr.json -offline
 
-It copies the medium, starts it with a root shell, gives the plan to `hale-install check` and `run`, and then starts the disk alone:
+It copies the medium, starts it with a root shell, gives the plan to `hale-install check` and `run`, and then starts the disk alone. Between
+these lines stand the answers of the engine:
 
 ```text
 == starting the medium (1s)
 {"newest":"offline","bytes":null}
-{"source":"…","target":"ghcr.io/hale-linux/hale:45","insecure":true}
-{"firmware":"uefi","secure_boot":false,"memory_mb":…,"disks":[{"path":"/dev/vda","size":…,"usable":true,…}]}
-{"mode":"erase","path":"/dev/vda",…,"mark":"…"}
 {"ok":true}
 == installing (…s)
-  …s  system progress 41% …
   …s  finish done 100% …
 == adding a root shell for the checks, then starting the installed disk alone (…s)
 options … systemd.debug_shell=ttyS0
@@ -280,14 +272,14 @@ It gives up after 25 minutes. When a step fails it prints the error of the engin
   replaced.
 * The **small** medium installs the `source` of the plan, so it needs the network. In the two plans that is a `hale-registry` on this
   computer; for the published system change the plan as in the [next example](#example-an-update).
-* Before the plan: `-n NAME` (otherwise `install`), `-m MiB`, `-d SIZE`, `-i ISO`, `-p SCRIPT`. After it, for the medium and for the
-  installed disk: `-bios`, `-secureboot`, `-offline`.
+* Before the plan: `-n NAME` (otherwise `install`), `-m MiB`, `-d SIZE`, `-i ISO`, `-p SCRIPT`, and `-t TAG`, which the large medium asks
+  for and the computer then follows (otherwise `45`). After it, for the medium and for the installed disk: `-bios`, `-secureboot`,
+  `-offline`.
 * `-secureboot` needs firmware with keys. When that is missing, the error shows the command that makes it, once.
 * Beside another system: `-p vm/windows-disk.sh` lays out a disk that looks like one with Windows. Its parts are made by
   `colab/windows-parts.sh`, on the build machine, belong into `~/.cache/hale/files/dual`, and are fetched from
   `hale-registry -files ~/.cache/hale/files NAME=LAYOUT`.
-* To use the pages themselves: `build/hale-vm -n pages start -iso FILE.iso -disk ~/.cache/hale/vm/pages.qcow2:40G`, then keys and pictures.
-  What has to be tried with a new medium: [iso.md](iso.md).
+* To use the pages themselves, and what has to be tried with a new medium: [iso.md](iso.md#5-try-it).
 
 **Log in and look:**
 
@@ -314,18 +306,26 @@ case is an older large medium and the published version:
 
 It passed when it ends with `all checks passed`. **Look at the pictures in `shots` as well**, one for each step. `waited in vain for …`
 names what did not come, and the last picture shows the screen at that moment. If the wanted version runs already, it says so and only
-checks.
+checks. With `-a` nobody looks for the update: the computer has to bring it by itself, and the script waits for that for half an hour.
 
 ### On GitHub: *Try*
 
     gh workflow run try.yml -R Hale-Linux/image -f tag=test           # before a release: the image of the last trial
     gh workflow run try.yml -R Hale-Linux/image                       # after one; with -f medium=https://… another medium
 
-does the same on GitHub's machines in about ten minutes. Nobody else notices anything of it. The pictures are in the artifacts `try-…` for
-14 days. **With `tag=test`** an installed 0.2.1 is told to follow `hale:test` and takes the last
-[trial](releases.md#a-trial-with-the-tag-test) in Hale Center, signature included. Without it there are three jobs: `update` takes the
-published version, `newest` installs it at once with internet, `english` installs without internet in English. The release line starts these
-after each version. While a medium carries the published version, `update` has nothing to do and says so.
+does the same on GitHub's machines in 15 to 20 minutes, from the large medium of 0.2.1. Nobody else notices anything of it. Each job leaves
+its pictures in an artifact `try-JOB` for 14 days:
+
+| Job | The medium installs | Then |
+|---|---|---|
+| `update` | what it carries, without internet | the new version is taken in Hale Center |
+| `alone` | the same | nobody looks for it: the computer has to find it, fetch it and tell the person |
+| `newest` | the newest version, with internet | login and checks |
+| `english` | what it carries, without internet, in English | login and checks; left out with `tag=test` |
+
+**With `tag=test`** the new version is the last [trial](releases.md#a-trial-with-the-tag-test): medium and computer look at `hale:test`,
+signature included. Without it, it is the published one, and the release line starts all four after each version. While a medium carries the
+published version, `update` and `alone` have nothing to do and say so.
 
 ### Other images
 
@@ -341,12 +341,14 @@ only with Hale's signature, whatever its tag. Every other address is taken witho
 **Not possible, and not to be made possible:** an unsigned image under `ghcr.io/hale-linux`; signing without the key; an exception or another
 key in the rule. A test that passes only with a changed rule has tested nothing.
 
-**A** is the example above with one step more. When the login screen is there, and before `test-update.sh`, tell the machine to follow the
-trial, as *Try* does. That downloads nothing; Hale Center finds the new version as it does for everybody:
+**A** is the [example above](#example-an-update) with `-t test`: the large medium asks for that tag in place of `45`, and the installed
+computer follows it from its first start. Hale Center then finds the trial as it does for everybody:
 
-    vm() { build/hale-vm -n install "$@"; }
-    vm sh "echo $(gzip -9 < ../image/release/follow.sh | base64 -w0) | base64 -d | gunzip > /run/follow; bash /run/follow test"
+    bash vm/test-install.sh -t test -i ~/.cache/hale/iso/hale-full.iso vm/plans/tr.json -offline
     skopeo inspect docker://ghcr.io/hale-linux/hale:test | jq '.Labels["org.opencontainers.image.version"]'       # the number to wait for
+
+Go on as there: `stop`, `start` with internet, `test-update.sh` with that number. Without `-offline` the medium installs the trial at once,
+as it will do for people when it is published.
 
 **B and C** take the small medium: only there the `image` of the plan counts. From `source` it is installed, and `target` is the address the
 machine follows afterwards. The new image has to be made after the old one, because Hale takes no older one by itself.
@@ -443,5 +445,5 @@ Turkish and English. Night and day. A small screen (`-size 1366x768`) and a larg
 **None of this covers** a real computer: graphics cards, Wi-Fi, Bluetooth, sound that can be heard, sleep, batteries, touch and real
 monitors. Neither does it cover *Send* with a real phone, signing in with a real account, and a real Windows beside Hale.
 
-**In the report** stands what was tested, on what, and what was not, tests that were left out included. "It should work" is not a result. A
-test that fails is never deleted or loosened to get a green result: either the program is wrong or the test is. Find out which, and say why.
+**In the report** stands what was tested, on what, and what was not, tests that were left out included. A test that fails is never deleted
+or loosened to get a green result: either the program is wrong or the test is. Find out which, and say why.

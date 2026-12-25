@@ -12,7 +12,8 @@ of its own.
 | [HANDOFF.md](HANDOFF.md) | always, second: where things stand now, and what is open |
 | [docs/system.md](docs/system.md) | to understand how the parts work together |
 | [docs/repositories.md](docs/repositories.md) | to find where a change belongs, and what depends on it |
-| [docs/changes.md](docs/changes.md) | recipes, step by step: settings, colours, texts, designs, wallpapers; the desktop, Hale Center, the toolkit, the small apps; what the assistant may do; packages, services, the kernel; the installer, the boot screen; a new Fedora, a new repository; the website, the documents |
+| [docs/changes.md](docs/changes.md) | recipes, step by step: settings, colours, texts, designs, wallpapers; the desktop, Hale Center, the toolkit, the small apps; the website, the documents |
+| [docs/changes-system.md](docs/changes-system.md) | more recipes: what the assistant may do; packages, services, the kernel; the installer, the boot screen; a new Fedora, a new repository |
 | [docs/testing.md](docs/testing.md) | before saying that something works; test machines |
 | [docs/releases.md](docs/releases.md) | a new version, of Hale or of one app: numbers, tags, the update, its notes, going back |
 | [docs/iso.md](docs/iso.md) | the installation medium: when a new one is needed, and how it is made |

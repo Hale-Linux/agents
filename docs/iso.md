@@ -14,12 +14,13 @@ A small system on a USB stick that puts Hale on a disk. It is needed once per co
 
 ## Where this stands
 
-24 December 2026:
+25 December 2026:
 
-* **People cannot download a medium yet.** The website shows *Read how to install* in place of a button, because `Download` in its
-  `release.go` is empty. `Size` and `Sum` there belong to a large medium of 0.2.1 that is made already.
-* The place for downloads is a storage of the owner. Its public address of the kind `*.r2.dev` is blocked by internet providers in Turkey,
-  so the download needs an address on a domain of its own as well. **There is none yet.** Ask the owner; do not take one yourself.
+* **The website offers no medium yet.** It shows *Read how to install* in place of a button, because `Download` in its `release.go` is
+  empty. `Size` and `Sum` there belong to a large medium of 0.2.1 that is made already.
+* The place for downloads is a storage of the owner; that medium lies there, for tests. Its public address of the kind `*.r2.dev` is blocked
+  by internet providers in Turkey, so the download needs an address on a domain of its own as well. **There is none yet.** Ask the owner; do
+  not take one yourself.
 * The media of 0.2 and 0.2.1 were made without the part `memo-package-medium`. On them nobody can sign in to a subscription for Memo during
   the installation: the page is there and fails at once. After the first login it works. Since then `build-iso.sh` and `iso.sh` refuse such
   a medium, and the installer promises only what its medium can do.
@@ -88,8 +89,8 @@ answer.
   ignored. A missing or useless value is replaced: `look` by `night`, the host name by `hale`. But if a field has another *type*, or the
   name or the password hash cannot be used, **no account is made**, and the screen says "Install Hale again". So never turn a word into a
   list. Another number in `version` is only noted and helps nobody.
-* **`/usr/lib/memo/setup`**: the modes (`free`, `key`, `subscription`, `local`, `agents`, `later`) and the ids in `setup.json`. When one is
-  gone, the installation goes on, but Memo is not set up.
+* **`/usr/lib/memo/setup`**: the modes (`free`, `key`, `subscription`, `local`, `agents`, `later`) and the ids in `setup.json`. When a mode
+  is gone, the installation goes on, but Memo is not set up. An id that is gone counts as not chosen, and the rest is kept (after 0.2.1).
 * **Programs that the medium calls in the new system**: `/usr/libexec/hale/hale-boot-menu prepare DIR LOCALE`,
   `/usr/libexec/hale/hale-memo-update --root DIR`, `/usr/lib/memo/setup engine --data DIR`. They keep their names and arguments. A failure
   is only written to the log.
@@ -130,9 +131,15 @@ The steps make both kinds. Steps 1 to 4 run as root in the terminal of the build
 ### 1. A machine and the sources
 
 Ubuntu 24.04, root, thrown away afterwards: a Google Colab machine with 8 cores and 50 GB of memory, because `/content/ram` lies in memory.
-It comes from the owner's account, so ask for it. (With less memory a folder on the disk takes that place, before `setup.sh`:
-`mkdir -p /content/ram && mount --bind /content/ram /content/ram`. The release line builds the image like that with 16 GB; no medium was
-made that way yet.) Never do this on the owner's computer: the scripts use fixed paths below `/content` and install packages.
+(With less memory a folder on the disk takes that place, before `setup.sh`: `mkdir -p /content/ram && mount --bind /content/ram /content/ram`.
+The release line builds the image like that with 16 GB; no medium was made that way yet.) Never do this on the owner's computer: the scripts
+use fixed paths below `/content` and install packages.
+
+**The machine is a session in the owner's Google account** and uses up computing time that the owner pays for, so ask first. How an agent
+gets into it is not settled. Either the owner opens a notebook and its terminal, or Google's program `colab` does it (`google-colab-cli`;
+`command -v colab` shows whether it is there): `colab new -s NAME --high-mem`, `colab ssh -s NAME -- COMMAND`, `colab exec -s NAME -f FILE`
+for Python, and for files `colab upload` and `colab download`, both `-s NAME FROM TO`. This was read from its help and not tried, nor was
+whether it carries the 2 GB of a medium.
 
     mkdir -p /content/src && cd /content
     git clone https://github.com/Hale-Linux/image line
@@ -140,6 +147,14 @@ made that way yet.) Never do this on the owner's computer: the scripts use fixed
     for name in iso installer; do git clone https://github.com/Hale-Linux/$name /content/src/$name; done
 
 `ls /content/src` then shows 17 folders. When `fetch.sh` stops, its last line says at which repository or patch.
+
+**As long as `versions.txt` names `tooling v0.2.1`, take `tooling` from `main`:**
+
+    rm -rf /content/src/tooling && git clone https://github.com/Hale-Linux/tooling /content/src/tooling
+
+The `build-iso.sh` of that tag puts on the medium only what is named behind it, and says nothing when nothing is: then the installer and the
+boot screen are missing. Better still, let a Hale come out of the release line first. Then the medium carries what is new and has a number
+that is not taken (`hale-0.2.1.iso` exists already), and this paragraph can go.
 
 ### 2. Compilers and parts
 
@@ -175,12 +190,10 @@ The result is `/content/out/oci`. A `FAIL` comes from `image/tests/image.sh` and
 
 ### 4. The medium
 
-    bash tooling/colab/build-iso.sh --full
-    bash iso/tests/iso.sh /content/out/hale.iso
-    bash iso/tests/iso.sh /content/out/hale-full.iso                           # both have to end with "all checks passed"
+    bash tooling/colab/build-iso.sh --full                                     # twice "all checks passed", and "done" at the end
 
-Without `--full` only the small one is made, and step 3 is not needed. Names of parts are not given: which ones belong on a medium stands in
-the script.
+It makes both and looks through each one with `iso/tests/iso.sh FILE.iso`. Without `--full` it makes only the small one, and step 3 is not
+needed.
 
 | What you see | Way out |
 |---|---|
@@ -246,18 +259,21 @@ Only with the owner's word, and by the owner where keys are needed.
        Sum:      "64 hexadecimal digits",
 
    `go test . && go run .` with the repository `hale` beside it, and look at `build/` in a browser. **A push to `main` is public within a
-   minute.**
+   minute.** Whether `Version` goes up with later releases of Hale, too: [ask](releases.md#4-a-larger-step-hale-03).
 4. `docs/install.md` and `tr/docs/install.md` in `hale` name the sizes; correct them if they changed. Say in [HANDOFF.md](../HANDOFF.md)
    which medium is out.
 5. Tag `iso` and `installer` at the commits that were used, so that this medium can be made again. These tags start nothing.
 
 Leave the file of the medium before in its place for a while: people are downloading it. How long, and where old media are kept for tests,
-is not decided.
+is not decided. **That of 0.2.1 has to stay** as long as *Try* fetches it after every release: its address stands twice in
+`image/.github/workflows/try.yml` (the default of `medium`, and `MEDIUM` below it). Without the file every release ends with the issue *An old
+medium and the newest Hale do not go together*. When nobody has that medium any more, put the oldest one there that people still have; it
+counts from `main` at once.
 
 ### 7. Clean up
 
-* End the Colab machine: *Runtime*, *Disconnect and delete runtime*. It uses up the owner's computing time as long as it runs. See that it
-  is gone.
+* End the Colab machine: *Runtime*, *Disconnect and delete runtime*, or `colab stop -s NAME`. It costs as long as it runs. See that it is
+  gone.
 * Stop the test machines that you started, and delete their disks and folders: `~/.cache/hale/vm/install*` and `~/.cache/hale/vm/pages*`.
   Leave those of others alone; the machine `try` belongs to the owner.
 

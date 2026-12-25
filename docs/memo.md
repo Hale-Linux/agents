@@ -26,7 +26,7 @@ This page says how to work on that. Two things it does not repeat: the README of
 | choices, words, companies and models of the set-up | `memo-package/data/setup.json`, then `make choices` in `installer` |
 | the first settings of a new person | `memo-package/config/config.yaml` |
 | how Memo is started, how much it may use; launcher, icon | `memo-package/systemd/`, `share/`; what is on: the presets in `image` |
-| what Memo may do to the system | `core`, contract first: [changes.md](changes.md#add-an-action-for-the-assistant) |
+| what Memo may do to the system | `core`, contract first: [the recipe](changes-system.md#add-an-action-for-the-assistant) |
 | how the desktop talks to Memo and shows it | `core/internal/memo`, `core/internal/session`, `desktop` |
 | Fedora packages that Memo needs | `image/packages/system.txt` |
 
@@ -48,17 +48,18 @@ This needs Go, a C compiler, GTK 3 and Flutter, as `tooling/colab/toolchains.sh`
   `/usr/lib/memo/setup`, not into the image.
 
 `/usr/lib/memo/version` is Memo's version and a time, such as `5.3.0.202612241130`: that of the build, or of the last commit in
-`memo-package` when `parts.sh` or the release line builds. **Left out on purpose:** the engine for
-models on this computer and for speech (llama.cpp and whisper.cpp, about 500 MB, fetched later), the models, browser control, the tray icon
-and the web app. `make check` fails when Memo takes more than 240 MB.
+`memo-package` when `parts.sh` or the release line builds. **Left out on purpose:** the engine for models on this computer and for speech
+(llama.cpp and whisper.cpp, about 500 MB, fetched later), the models, browser control, the tray icon and the web app. `make check` fails
+when Memo takes more than 240 MB.
 
 ## The patches
 
-`patches/` holds 49 files made by `git format-patch`, in order, on top of the commit in `patches/BASE`: Memo's tag `v5.3.1`. The message of
+`patches/` holds 50 files made by `git format-patch`, in order, on top of the commit in `patches/BASE`: Memo's tag `v5.3.1`. The message of
 a patch says why Hale needs it. Read it first: `sed '/^---$/q' patches/0022-*.patch`
 
-`patches/tests/` holds 56 more: what the same changes do to Memo's own tests, with the same titles and with numbers of their own. Nobody
-needs them to build Memo, so a test that no longer fits cannot stop a release. Memo's documents and `go.mod` stay as Memo has them.
+`patches/tests/` holds what the same changes do to Memo's own tests, with the same titles and with numbers of their own. Nobody needs them
+to build Memo, so a test that no longer fits cannot stop a release. `go.mod` and Memo's documents stay as Memo has them. Only documents
+below `internal/` may be changed: they are built into the program.
 
 | Patches | What they do | Without them |
 |---|---|---|
@@ -67,7 +68,7 @@ needs them to build Memo, so a test that no longer fits cannot stop a release. M
 | 0004, 0005, 0018 | no update, removal or counting of its own | offers that cannot work in `/usr`, a switch for telemetry |
 | 0007, 0011, 0012, 0021 to 0026 | one Memo per person, with its own address and key | others, sandboxed apps and web pages reach it |
 | 0010, 0013, 0016 | its window in the system, reminders while it is closed | several windows, a tray icon, lost reminders |
-| 0008, 0028, 0029, 0041 | set-up while installing, the welcome | what was chosen in the installer is lost |
+| 0008, 0028, 0029, 0041, 0050 | set-up while installing, the welcome | what was chosen in the installer is lost |
 | 0009, 0014, 0019, 0038, 0039 | light at rest; the engine for local models comes by itself | more memory all the time, no engine |
 | 0027, 0034, 0036, 0048, 0049 | subscriptions; Claude only through Claude Code, after a yes | no sign-in page from a service without a display |
 | 0030, 0042 to 0045, 0047 | other assistants: tools through MCP, answers in chats, confined | none of that |
@@ -112,6 +113,9 @@ What waits is not tried again until one of the two has a newer tag, and everythi
 
 ## Fit the patches to a new Memo
 
+**First see whether `main` fits already.** The line takes the last *tag* of `memo-package`. Perhaps the work is done and only its tag is
+missing, as with Memo 5.3.1 in December 2026. Run the lines above with `release/newest.sh --main`: with 0 go on at step 5, with 3 here.
+
 Steps 1 to 4 are git only and work on any computer. `memo-package` and the clone lie side by side.
 
 ### 1. A clone with the changes in it
@@ -119,8 +123,9 @@ Steps 1 to 4 are git only and work on any computer. `memo-package` and the clone
     git clone https://github.com/BugraAkdemir/memo memo-hale       # the whole history, not --depth 1
     cd memo-hale
     git remote set-url --push origin no-push                       # nothing from here ever goes to Memo's repository
+    git config user.name Hale && git config user.email build@localhost       # in this clone only: git am and rebase want a name
     git checkout -B main "$(cut -d' ' -f2 ../memo-package/patches/BASE)"
-    git am --3way ../memo-package/patches/*.patch ../memo-package/patches/tests/*.patch    # 105 times "Applying: …"
+    git am --3way ../memo-package/patches/*.patch ../memo-package/patches/tests/*.patch    # "Applying: …" for each file
     git branch -f before                                           # to compare with in step 4
     cd ../memo-package
     make patches MEMO_SRC=../memo-hale && git status --short patches
@@ -197,6 +202,11 @@ Then Memo's own tests. The release line does not run them, so this is the only t
 * The tests of the confinement (`internal/confine`) skip themselves without `bwrap`. With it they need a kernel from 6.12 on with Landlock.
   Say in your report whether they ran.
 
+At last, whether Memo asks only for what `haled` knows. The line does not look at that either:
+
+    git clone https://github.com/Hale-Linux/core /content/src/core && cd /content/src/core
+    MEMO_SOURCE=/content/src/memo go test -count=1 -v -run TestMemoSourceAgrees ./internal/action       # has to say PASS, not SKIP
+
 ### 6. Hand it in
 
 One commit on `main` of `memo-package` with `patches/` and `patches/BASE`, such as "Fit the changes to Memo 5.4.0". Report which patches
@@ -211,7 +221,7 @@ over the newest tag. `BASE` stands for the commit in `patches/BASE`.
 
 | Task | In the clone |
 |---|---|
-| find the commit of a patch | `git log --oneline --reverse BASE..main`: line 33 is patch 0033; from line 50 on come those for the tests |
+| find the commit of a patch | `git log --oneline --reverse BASE..main`: line 33 is patch 0033; after the last one come those for the tests |
 | make a new one | change, test, `git commit`, the tests with it: `make patches` takes the two apart |
 | change one | change, `git add`, `git commit --fixup=COMMIT`, `GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash BASE`. What belongs to a test goes to the commit for the tests |
 | drop one | `git rebase --onto COMMIT^ COMMIT main`, and the same with its commit for the tests |
@@ -228,7 +238,7 @@ as in step 5, and commit there.
   words of the window into `frontend/lib/core/l10n_system.dart`, imports into a declaration of their own below Memo's. Do not indent, sort
   or reword what is Memo's.
 * The files are public. `make patches` names the project as the sender of each, and `make check` refuses every other address in them.
-* Change what depends on it in the same release: [What must change together](#what-must-change-together). And the table of patches here.
+* Change what depends on it in the same release: [What must change together](#what-must-change-together), and [the table](#the-patches) here.
 * Tell the owner which behaviour of Memo the patch changes or takes away. What is good for everybody the owner can take over into Memo.
 
 ## How Memo runs
@@ -278,8 +288,8 @@ sign in, as they are now (which ones are offered, in which order and with which 
 **`data/setup.json`** holds all of this. Memo's set-up and its welcome read it in the image, so a change arrives with an update. The
 installer has a **copy** built in, `installer/data/memo.json`: a change there needs a new medium ([iso.md](iso.md)). With both repositories
 side by side `make check` in `installer` fails when the two differ, and `make choices` takes the new one over. Media that are out there send
-the ids they know to the newest Memo. So do not rename or remove an id without need: an unknown one is refused, and the person has to choose
-again in the welcome.
+the ids they know to the newest Memo. So do not rename or remove an id without need. One that is unknown counts as not chosen: a model that
+suits the computer is taken, the key tells its provider, after a subscription the welcome asks again (up to 0.2.1 all of it was lost).
 
 **`config/config.yaml`** is copied once, when a person has no settings yet. From then on every setting stands in their own file. A changed
 first setting, or a new default in Memo itself, therefore **does not reach people who already have Memo**.
@@ -430,7 +440,7 @@ On an installed system:
 | What you see | Cause and way out |
 |---|---|
 | `… does not have the changes`, `… has none of the changes in patches/` | the clone has none: [step 1](#1-a-clone-with-the-changes-in-it) |
-| `… has changes that are not committed, or a rebase that is not finished` | finish or abort the rebase in the clone |
+| `… has a rebase or git am that is not finished`, also `… has changes that are not committed, or …` | finish or abort it in the clone |
 | `make build` says `patch does not apply` | `patches/BASE` and the patches are not from the same run: write both anew |
 | the checksum of CLIProxyAPI is wrong | never skip it. Look at `internal/cliproxy/PINNED.txt` in Memo and tell the owner |
 | Memo does not start after the login | not set up (no `config.yaml`): open Memo. Otherwise the journal |

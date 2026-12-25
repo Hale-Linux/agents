@@ -17,7 +17,7 @@ is not loosened.
 | while installing | `/run/hale/install.log` on the medium: [installing](#installing) |
 | an update on a computer | `hale log`: [updates on a computer](#updates-on-a-computer) |
 | something else on an installed computer | the journal: [looking at an installed system](#looking-at-an-installed-system) |
-| the computer does not start | [getting it back](#a-computer-that-does-not-start) |
+| the computer does not start, or the screen stays black | [getting it back](#a-computer-that-does-not-start) |
 
 ## `make check`
 
@@ -60,7 +60,7 @@ They are in `tooling/colab` and expect the folders of [building](https://github.
 | | stops while it installs packages | `/content/jobs/packages.log`: a mirror did not answer, or Fedora has no package of that name any more |
 | | `not there any more, take it out of prune.txt: X` | no fault: Fedora no longer brings X. Take the line out of `image/packages/prune.txt` |
 | | `FAIL …`, `N checks failed` | the line names the check: find it in `image/tests/image.sh`, and see what it wants |
-| | `FAIL  the accounts of services …` with `NAME:NUMBER` | a package brought an account: [a line in `accounts.txt`](changes.md#add-or-remove-a-fedora-package) |
+| | `FAIL  the accounts of services …` with `NAME:NUMBER` | a package brought an account: [a line in `accounts.txt`](changes-system.md#add-or-remove-a-fedora-package) |
 | `prepare-base.sh` | `/content/ram/base is incomplete, remove it first` | an earlier run was stopped: remove that folder, run it again |
 | `base.sh` | `cannot read IMAGE` | a wrong name, or no network |
 | | `a newer base (…) exists but … has changes` | the unpacked tree was changed. Name another folder |
@@ -68,6 +68,7 @@ They are in `tooling/colab` and expect the folders of [building](https://github.
 | | `added to hale-var.conf, …` | no fault: a package has a new folder in `/var`, and every computer gets it at its next start |
 | `build-iso.sh` | `the part X is missing` | `parts.sh X` first; `memo-package-medium` comes from `parts.sh memo-package` |
 | | stops while it installs packages | `/content/jobs/live-packages.log`, `live-system.log` |
+| | `FAIL …`, `N checks failed` | the finished medium has a fault: [the lines and the way out](iso.md#4-the-medium) |
 | `shot.sh` | `failed (exit N)`, `logs: …` | the logs of KWin and Plasma in the folder it names |
 | `release-image.sh` | `… does not arrive; run this again` | the upload broke. It goes on where it was |
 | | `call a trial something like 0.2.2-test` | without the tag `45` the name must not look like a version of Hale |
@@ -76,7 +77,7 @@ They are in `tooling/colab` and expect the folders of [building](https://github.
 
 *Clock* looks every ten minutes, and *Release* needs less than an hour:
 [from the tag to the registry](releases.md#from-the-tag-to-the-registry). Go through this list when nothing has begun after 20 minutes. On
-24 December 2026 point 6 is the reason: *Clock* is switched off by hand.
+25 December 2026 point 6 is the reason: *Clock* is switched off by hand.
 
 1. **Is it a release tag?** `git ls-remote --tags https://github.com/Hale-Linux/NAME` has to show `vN.N.N`. `v0.3` and `v0.3.0-test` do not
    count.
@@ -118,7 +119,7 @@ passed.
 | | | `cannot read the line of 'X'`: `release/versions.txt` is damaged. Repair it on `main`, close the issue |
 | | | anything else: a download from outside. Close the issue |
 | *Compilers* | `toolchain-NAME.log` | mostly a download that broke: close the issue |
-| *Parts* | `part-NAME.log` | the step names the parts with `NAME FAILED:`. Repair it in that repository, new tag. `No space left on device`, or a program that was killed: keep the two groups of the step, do not build all at once |
+| *Parts* | `part-NAME.log` | the step names the parts with `NAME FAILED:`. Repair it in that repository, new tag. `No space left on device`, or a program that was killed: keep the two groups of the step, do not build all at once. A download that broke (crates, Go modules, `ui` from GitHub, Flutter's packages, CLIProxyAPI) needs no repair: close the issue |
 | *Test Memo* | the step | `--- FAIL: …`: a patch, or something new in Memo. Repair it in `memo-package`, new tag |
 | *Image* | the step, `packages.log`, `initramfs.log` | Fedora renamed or dropped a package, or a line `FAIL …`: see `build-image.sh` [above](#the-scripts-of-the-build-machine). Repair it in the repository it names, new tag |
 | *Start it* | `start.log`, `update.log` | [below](#start-it-fails). Repair it where the cause is, new tag; if `start.sh` itself is wrong: on `main`, close the issue |
@@ -128,6 +129,17 @@ passed.
 How to set a new tag, close the issue, repeat the job or write it down by hand, and what each of them brings about:
 [When a run fails](releases.md#when-a-run-fails). A run with the tag `test` has no second try and opens no issue: repair, and start it again
 as in [releases.md](releases.md#a-trial-with-the-tag-test). Never take a check out of the line because it fails.
+
+**To see before the tag that the repair holds,** push it to `main` and start [a trial](releases.md#a-trial-with-the-tag-test) with
+`main=true`. That `make check` passes says nothing about *Parts*, which is `make build` and `make install` as root on Ubuntu 24.04. To repeat
+this step alone, on a [build machine](iso.md#1-a-machine-and-the-sources):
+
+    cd /content && git clone https://github.com/Hale-Linux/image line
+    bash line/release/newest.sh line/release/versions.txt list         # what the run had; after a trial of main: newest.sh --main …
+    sed -i 's/^NAME .*/NAME - COMMIT/' list                            # your repair: pushed, all 40 digits
+    bash line/release/fetch.sh list /content/src && cd /content/src
+    bash tooling/colab/setup.sh && bash tooling/colab/toolchains.sh
+    MEMO_SRC=/content/src/memo bash tooling/colab/parts.sh NAME        # the whole log: /content/jobs/part-NAME.log
 
 ### *Start it* fails
 
@@ -294,8 +306,9 @@ Then the system itself. An administrator reads the journal of the system without
     journalctl -b -q -o cat _TRANSPORT=audit | grep 'avc:  denied'      # SELinux
 
 * **SELinux.** A line with `permissive=0` was refused. `scontext` is the program, `tcontext` the thing, `{ … }` what it wanted. It is a fault
-  of the program or of `image/selinux/hale.cil`. Ask first whether the program should do that at all. `mac_admin … comm="chcon"` comes from
-  `bootc status` and means nothing. The answer is never `setenforce 0`.
+  of the program or of `image/selinux/hale.cil`. Ask first whether the program should do that at all. The answer is never `setenforce 0`.
+  Two refusals mean nothing, and `check-system.sh` leaves them out: `mac_admin … comm="chcon"` comes from `bootc status`, and
+  `unlink … name="default-hostname"` from `systemd-hostnamed` where the network has a name for the computer, a gap in Fedora's own rules.
 * **The approval screen does not come.** Ctrl+Alt+Shift+Esc calls it. Then `systemctl status hale-approve`; `haled` writes *the approval
   screen cannot be started* when that is the reason. A request that waits for an approval ends after five minutes.
 * **The local policy.** When `/etc/hale/policy.json` is damaged, Memo is locked, and `haled` says *the local policy is not used and the
@@ -306,8 +319,26 @@ Then the system itself. An administrator reads the journal of the system without
 
 ## A computer that does not start
 
+**The screen stays black.** Ask what was seen last:
+
+| Seen last | It stops | What to do |
+|---|---|---|
+| nothing, or the ring, and then the computer starts again by itself | before the login | the boot menu, below |
+| the ring, then black | at the login screen | wait two minutes: after 90 seconds without a picture KDE's login screen comes. If not: *The login screen does not come*, below, or the boot menu |
+| the login, and black after the password | on the way to the desktop | *The desktop does not come after the login*, below |
+| the desktop, and black after a pause | nowhere, it may sleep | press a key |
+
+**A black login screen counts as a good start** ([why](system.md#from-the-switch-to-the-desktop)), so the boot menu does not come by itself
+after it, and neither after a black desktop: press Esc or F8. Whoever never hits the first second switches the computer off while the ring is
+there, and on again: after a start that was cut off the menu comes by itself.
+
+**This computer, or everybody?** The pictures of the last [*Try*](testing.md#on-github-try) show the desktop in a virtual machine:
+`gh run list -R Hale-Linux/image -w try.yml -L 3`, then `gh run download RUN -R Hale-Linux/image -n try-update -D shots`. When all is well
+there, look first at what a virtual machine does not have, above all a real graphics card with Fedora's newest kernel and Mesa, and at the
+person's own settings. Tell the owner in both cases.
+
 **It hangs or restarts before the login screen.** A start that finds no system restarts by itself. After a start that did not reach the login
-screen the boot menu comes by itself for 8 seconds. Otherwise it is hidden: press **Esc** or **F8** in the first second (without UEFI also
+the boot menu comes by itself for 8 seconds. Otherwise it is hidden: press **Esc** or **F8** in the first second (without UEFI also
 **Shift**).
 
 1. Choose *Previous version* (*Önceki sürüm*). A computer that was never updated has none.
@@ -318,12 +349,23 @@ screen the boot menu comes by itself for 8 seconds. Otherwise it is hidden: pres
 5. The repaired version comes by itself when the running one is newer than 0.2.1. **0.2 and 0.2.1 do not find it**, also after going back
    in Hale Center or cancelling an update: they go on offering the broken one. There: `sudo bootc upgrade`, then a restart.
 
-What is said here about 0.2 and 0.2.1 was read from their code and from commits `10ba8ef` and `805cf1b` of `core`, and not tried.
+What is said here about 0.2 and 0.2.1 was read from their code and from commits `10ba8ef` and `805cf1b` of `core`, and not tried. The same
+for a person who asks:
+
+> Switch the computer on and press Esc or F8 in the first second. Choose *Previous version*. Your files stay as they are. This choice counts
+> for one start only. To keep it, open Hale Center, *Updates*, and press *Stay with this version*. If that button is not there, open the
+> terminal with Meta+Enter and type `sudo bootc rollback`. The repaired version comes by itself. Only with 0.2 or 0.2.1 you have to fetch it:
+> type `sudo bootc upgrade` and restart.
+
+> Bilgisayarı aç ve ilk saniyede Esc ya da F8'e bas. *Önceki sürüm*'ü seç. Dosyaların olduğu gibi kalır. Bu seçim yalnızca bir açılış için
+> geçerlidir. Kalıcı olması için Hale Merkezi'nde *Güncellemeler* sayfasını aç ve *Bu sürümde kal*'a bas. Bu düğme yoksa Meta+Enter ile
+> terminali aç ve `sudo bootc rollback` yaz. Düzeltilmiş sürüm kendiliğinden gelir. Yalnızca 0.2 ya da 0.2.1 kullanıyorsan onu kendin
+> almalısın: `sudo bootc upgrade` yaz ve bilgisayarı yeniden başlat.
 
 **The desktop starts, but the new version is bad.** *Go back to it* in Hale Center, *Updates*, or `hale rollback`. Approve, restart.
 
-**The login screen does not come.** After three crashes in a row, or 90 seconds without a picture, KDE's login screen takes its place, and
-after that a login in text. Ctrl+Alt+F3 opens a text login at any time. Then `journalctl -b -u greetd`.
+**The login screen does not come.** After three crashes within ten minutes, or 90 seconds without a picture, KDE's login screen takes its
+place, and after that a login in text. Ctrl+Alt+F3 opens a text login at any time. Then `journalctl -b -u greetd`.
 
 **The desktop does not come after the login.** Log in with Ctrl+Alt+F3 and read `journalctl --user -b -p err`. A look or a setting of the
 person: `hale-design history` shows the changes, and `hale-design undo` takes the last one back.
@@ -348,7 +390,8 @@ What to do for everybody else when a bad version is out: [releases.md](releases.
 1. The version (`hale`), and whether it was installed or updated. In a test machine: the medium, the plan without its passwords, the flags.
 2. What was done, what was expected, what happened, at what time. Does it happen again?
 3. Hale Center, *Help* (Ctrl+6): it writes a text with the system, the hardware, failed services and the log, without names, serial numbers
-   and addresses, into *Documents*. It sends nothing. **Read it before you pass it on.**
+   and addresses, into *Documents*. It sends nothing. **Read it before you pass it on.** Its log is that of the start which runs. For a start
+   that failed ask in addition for `journalctl -b -1 -p err --no-pager`; nothing is taken out of that text, so the person reads it first.
 4. The lines of the journal around that time, not the whole journal: `journalctl --since "10 minutes ago" -p warning`.
 5. A picture of the screen, without private things on it.
 

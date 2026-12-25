@@ -94,7 +94,7 @@ The approval counts for exactly the version that was shown. If the server has an
               ostree-finalize-staged.service  makes the /etc of the new version and its boot entry; then, by a
                                               drop-in of boot, hale-boot-menu titles gives the entries readable names
  coming up    the new version                 its tmpfiles.d, its units, later its programs at login
-              hale-boot-good.service          10 seconds after the login screen: this start went well
+              hale-boot-good.service          10 seconds after the login service: this start went well
 ```
 
 Switching off and on again is the same as a restart. **Cutting the power is not**, and neither is killing a virtual machine: then the last
@@ -158,13 +158,17 @@ new version and lays over it each file that differs between this computer's `/et
 | `installer`, `iso` | **no** | only with a new medium |
 
 1. Presets are applied while the image is built (`image/build/20-system.sh`), never on the computer. The links in
-   `/etc/systemd/{system,user}/*.wants` are files of the image like others. A unit that was switched on or off there stays so.
+   `/etc/systemd/{system,user}/*.wants` are files of the image like others: one that was made or removed on that computer stays so. **But a
+   unit that the image had switched on looks the same whether somebody uses it or not**, and `systemctl enable` on it leaves no trace. So a
+   new `disable` takes it from everybody. To spare those who use it, a unit has to find them once by something that they left behind
+   ([rule 3](#where-to-put-a-change-so-that-it-arrives)), for Bluetooth a paired device in `/var/lib/bluetooth`. The same is true for a
+   setting of KDE: it writes down only what differs from the default.
 2. A `C` line copies only where nothing is yet, so a later change of the file reaches nobody who has the copy. Better is a link into
    `/usr`, as in `hale-flatpak.conf` of `theme` for the rights that all Flatpaks have in common.
 3. **Accounts:** files belong to numbers, and a package takes whatever number is free. So the numbers are fixed in
    `image/packages/accounts.txt`, which is `/usr/lib/sysusers.d/00-hale.conf` in the image; `systemd-sysusers` makes the account on each
    computer. **Folders in `/var`** need a line in `image/rootfs/usr/lib/tmpfiles.d/hale-var.conf`. For those of packages the build adds what
-   is missing by itself (`lint.sh`). What to do for a new package: [changes.md](changes.md#add-or-remove-a-fedora-package).
+   is missing by itself (`lint.sh`). What to do for a new package: [the recipe](changes-system.md#add-or-remove-a-fedora-package).
 4. When a look is put on, Plasma copies what it brings (colours, icons, pointer, window frames) into `~/.config/kdedefaults`, which wins
    over `/usr/share/hale/xdg`. Before each session `hale-mood looks` takes over there what an update has changed. It leaves alone what is
    not the value that Hale had brought (`~/.local/state/hale/look-values`).
@@ -303,7 +307,7 @@ The way of one request, "turn Bluetooth off and on again" in the field:
 7. `haled` does it, writes the result and the way back into its journal, and tells the desktop.
 
 Chapters 3.1 to 3.4 of the contract have every action, field and limit. **There is no action that runs a given command as root, and there
-will be none.** What a new action needs: [changes.md](changes.md#add-an-action-for-the-assistant).
+will be none.** What a new action needs: [the recipe](changes-system.md#add-an-action-for-the-assistant).
 
 ## How Memo is confined
 
@@ -365,7 +369,7 @@ The last two lines are on purpose: any program of the person can write a design,
 ## From the switch to the desktop
 
 1. **Firmware, shim, GRUB.** No menu is shown; Esc or F8 within the first second opens it. The menu comes by itself if the installer found
-   another system, such as Windows without BitLocker. *If the last start did not reach the login screen*, it comes as well, waits 8 seconds
+   another system, such as Windows without BitLocker. *If the last start did not reach the login*, it comes as well, waits 8 seconds
    and starts the newest version again; the one before is a key away. *Without a usable `hale.cfg`* the newest version starts at once.
 2. **Kernel and initramfs**, with Plymouth and the theme `hale`: the ring closes, and an encrypted disk asks for its password. *If no system
    is found*, the computer restarts after 45 seconds and the menu comes. No shell is opened.
@@ -379,8 +383,9 @@ The last two lines are on purpose: any program of the person can write a design,
    password window takes its place (`hale-auth-spare.service`). *Without `hale-session`* the field still opens apps and the ring is off.
 8. **Memo**, 15 seconds after the login, if it was set up.
 
-Ten seconds after the login screen has come, `hale-boot-good.service` notes in `/boot/grub2/grubenv` that this start went well. **Be careful
-with everything that runs `Before=display-manager.service`: what holds up the login screen brings the menu to every computer.**
+Ten seconds after the login service has started, `hale-boot-good.service` notes in `/boot/grub2/grubenv` that this start went well. It asks
+only whether that service runs, not whether anything is to be seen: [a black screen](troubles.md#a-computer-that-does-not-start) counts as
+good. **Be careful with everything that runs `Before=display-manager.service`: what holds it up brings the menu to every computer.**
 
 ## Where things are on a computer
 
@@ -411,8 +416,8 @@ each kind of file: [Change a text](changes.md#change-a-text).
 
 * Turkish is shown for `tr`, English for everything else: the first of `LC_ALL`, `LC_MESSAGES` and `LANG` that is set, and when that is a
   real language, `LANGUAGE` goes before it: there KDE's settings write what a person has chosen. The toolkit `hale-ui` follows this rule
-  since commit `51b5149`; a program whose `Cargo.lock` names an older one does not read `LANGUAGE`, today the small apps. The approval screen
-  goes by `/etc/locale.conf`.
+  since commit `51b5149`, and so does every program on `main`; Hale Center and the small apps of 0.2.1 do not read `LANGUAGE` yet. The
+  approval screen goes by `/etc/locale.conf`.
 * The pages of the installer speak German, French, Spanish and Azerbaijani as well. Until a new sentence is translated there it stays
   English, and a test fails.
 * Boot screen and boot menu show pictures of words, drawn while building: there are no fonts yet when they run.

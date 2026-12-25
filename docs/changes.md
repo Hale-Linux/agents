@@ -7,11 +7,9 @@ belongs to: [repositories.md](repositories.md#where-does-it-belong). What to ask
   [ready design](#add-a-ready-design), [wallpaper, sound, icon](#add-a-wallpaper-a-sound-or-an-icon)
 * **Programs:** [desktop](#change-the-desktop), [Hale Center](#change-hale-center), [toolkit](#change-the-toolkit),
   [small app](#add-a-small-app-to-hale), [app from Flathub](#offer-an-app-from-flathub)
-* **Assistant:** [something it may do](#add-an-action-for-the-assistant), [rule of the guard](#change-a-rule-of-the-guard)
-* **System:** [package](#add-or-remove-a-fedora-package), [service](#turn-a-service-on-or-off),
-  [kernel, SELinux, firewall](#change-the-kernel-selinux-or-the-firewall), [installer](#change-the-installer),
-  [boot screen, boot menu](#change-the-boot-screen-or-the-boot-menu), [new Fedora or Plasma](#move-to-a-new-fedora)
-* **Project:** [repository](#add-a-repository-to-hale), [website](#change-the-website), [documents](#change-the-documents)
+* **Words for people:** [website](#change-the-website), [documents](#change-the-documents)
+* **The system** has [a page of its own](changes-system.md): what the assistant may do, the guard, Fedora's packages, services, the
+  kernel, SELinux, the firewall, the installer, the boot screen and the boot menu, a new Fedora, a new repository.
 
 ## How every recipe begins and ends
 
@@ -23,7 +21,9 @@ belongs to: [repositories.md](repositories.md#where-does-it-belong). What to ask
    medium, `go test .` in the website, also for `hale`. Where the pictures are and what else to test:
    [testing.md](testing.md#which-test-for-which-change). When something fails: [troubles.md](troubles.md).
 3. Commit and push. That reaches nobody, with three exceptions: a push to the website is public at once, the website takes over the
-   documents of `hale` within six hours, and `image` uses its workflows and `release/` from `main`.
+   documents of `hale` within six hours, and `image` uses its workflows and `release/` from `main`. So what `hale` and the website say about
+   a change waits on a branch there and goes to `main` when the version is out: people must not read about something that their computer
+   does not have. Name this branch in the report and in HANDOFF.md.
 4. **Tag** at the end of a recipe names the repositories whose new tags bring the change to people. A tag is a release and needs the
    owner's word: [releases.md](releases.md#before-a-tag). Never tag to try something: `main` is tried with
    [a trial](releases.md#a-trial-with-the-tag-test), a branch [on a Colab machine](testing.md#4-the-image).
@@ -61,6 +61,13 @@ The same for a size, a time or the shape of the ring: all are in `brand/tokens.j
 quiet text of the day darker: `"text3": "#6E685F"` became `"#655F56"`. When only one place shall look different, take another *name* there,
 such as `Hale.Look.text2` in QML or `Ink::Text2` in Rust, and leave the value alone.
 
+**The accent is more than one name.** `accent` is for lines, marks, the focus and icons; `accentText` is for links and words, and the only
+one that the terminal and the editor take. At night both have the same value, and no test says so: change them together. Something else are
+`bronze` (the logo, what the pointer is over in KDE, the ring at the login by night), `selection` (bronze seen through), `sky` and `base` of
+`approval` (the ground of the approval screen, solid bronze so that nobody takes it for a window) and `sky.night.warmEdge` (the light in the
+sky). Leave these alone unless the owner means them too. On the boot screen only the bar of the menu and the caret in the field for the disk
+password have the accent.
+
 1. Change the value. `make check` in `brand` measures text (4.5:1) and rings (3:1) in all three palettes. When it says `run: make generate`,
    pictures or sounds follow from it; that needs the programs `cjxl` and `oggenc`. Look at them before you commit.
 2. Take it into every copy, as in [Colours, sizes, durations](repositories.md#colours-sizes-durations), which also says what a new *name*
@@ -80,6 +87,7 @@ Both languages stand side by side in the code. They are written separately, not 
 | `ui`, `center`, `apps`, `installer` | `t("Güncellemeler", "Updates")`; the same word in both: `same("Memo")` |
 | `desktop` | `module/Words.qml`: `readonly property string ready: say("Hazır", "Ready")` |
 | `theme`: lock screen, logout | `Look.say("Kapat", "Shut down")` in `shell/contents/` |
+| the approval screen | what is always there: `ui/crates/hale-approve/src`; what will happen, and whether it can be undone: `core/internal/action` |
 | `core` | `text.New("Hizmetler", "Services")`; the steps of Memo are in `internal/words/words.go` |
 | `guard` | `Text{"Çekirdeğe kod yükleme", "Loading code into the kernel"}`; its journal is in English |
 | `terminal` | `set -q __hale_tr; and set word yönetici` |
@@ -115,6 +123,18 @@ One file: `design/designs/NAME.json`. Shortened from `kutup.json`:
 - **Tag:** `design`. **Existing computers:** it is offered after the update; nobody's design changes. Whoever wears a ready design has a
   copy of it: a later change, such as commit `355b2ca`, reaches them only when they choose it again.
 
+**One of them for everybody from the start is not prepared.** What a new person sees is Hale itself: `tokens.json`, `theme/defaults/xdg`,
+`theme/lookandfeel` and the strip of `desktop`. The installer asks only for night, day or by the clock. Nothing loads a design by itself, and
+`hale-design refresh` at login leaves the look of whoever never had a design alone. So ask the owner which way is meant:
+
+* **Change Hale itself.** Take the values of the design over as [colours](#change-a-colour) and
+  [settings](#change-a-setting-for-everybody). Everybody who changed nothing has them, at the login and on the lock screen too. Place and
+  height of the strip reach only new people; for the others see *Existing computers* in [the desktop](#change-the-desktop).
+* **Load the design once,** at a login. Chapter 8 of the contract speaks against it: `design.json` holds what the person chose and nothing
+  else. So the contract changes first. `hale-design load` overwrites what somebody chose, so it is only for whoever has no
+  `~/.local/state/hale/design/ledger.json` **and** changed nothing in KDE's settings. A ready design also sets night or day, which the person
+  chose while installing. Login, lock and approval keep Hale's look, and after *Back to the default* it must not come again.
+
 A new *field* is more work: chapter 8 of the contract, `design/internal/schema/fields.go`, `internal/plan/`, and all who read the result
 ([the list](repositories.md#lists-that-have-to-agree)). Commit `b24bb92` adds the colours of the sky.
 
@@ -148,7 +168,9 @@ all share is in `desktop/module`: `Look.qml` colours and sizes, `Words.qml` text
 
 1. The QML is in `contents/ui/`. Colours and sizes come from `Look`, texts from `Words`, as in
    `Hale.Push { text: Hale.Words.toToday; onTriggered: month.home() }`. A new file in `module/` needs a line in `module/qmldir`:
-   `Ring 1.0 Ring.qml`, or `singleton Words 1.0 Words.qml` for something that exists once.
+   `Ring 1.0 Ring.qml`, or `singleton Words 1.0 Words.qml` for something that exists once. Small decisions, such as how the strip writes the
+   date, are functions in `module/*.js` with a test in `tests/qml/tst_*.qml`: `clock()` in `Format.js`, `test_clock` in `tst_format.qml`.
+   Every region can be tried there, with `Qt.locale("en_GB")`; the scenes know `tr`, `en` (`en_US`), `de` and `fr`.
 2. The desktop talks to `org.halelinux.Session1` and to nothing else. Something new there begins with chapter 4 of the contract, then
    `core/internal/session`, and `desktop/tests/fake-session`, which plays the service in the tests.
 3. A new part of the strip is a line in `layout/layout-templates/org.halelinux.strip.layout/contents/layout.js`, such as
@@ -191,7 +213,18 @@ example: `cargo doc -p hale-ui --open`.
 1. A control is a file `src/parts/NAME.rs`: a builder that becomes a `Node`; `toggle.rs` is a short one, used as
    `toggle("take settings", t("…", "…"), is_on, Msg::Settings)`. Name it in `src/parts/mod.rs` and in the `prelude` of `src/lib.rs`.
    `pressable` gives it focus, keys and pointer, values come from `src/tokens.rs`. Another look for a control that is there is a method,
-   such as `.framed()` (commit `dd49814`): without it everything stays as it was.
+   such as `.framed()` (commit `dd49814`): without it everything stays as it was. **The button** is in `src/parts/press.rs` and has four
+   looks that share no drawing, so what shall look different everywhere is changed in each:
+
+   | In the code | How it looks | Where |
+   |---|---|---|
+   | `action(…)` | a block that stands on the line | login, password window, installer |
+   | `action(…).whole()` | filled, round on all sides | Hale Center, small apps |
+   | `link(…)` | coloured words | login, password window, installer, *Back* in the small apps |
+   | `link(…).framed()` | with a frame | Hale Center, small apps |
+
+   The approval screen has no buttons, only keys (`key_cap`). The desktop, the lock screen and the logout
+   [draw their own](repositories.md#lists-that-have-to-agree).
 2. Show it on a page of the demo: `ui/crates/hale-ui-demo/src/pages.rs`.
 3. `make check` compares with the pictures in `crates/*/tests/pictures`. When the change is wanted: `make pictures`, look at each changed
    one in `tests/out`, then `HALE_UI_ACCEPT=1 make check`, and commit them.
@@ -208,14 +241,24 @@ which app asks by the name of its file. An app that is large, or not ours, belon
 
 1. A crate `apps/crates/NAME/`: `ID` in `src/lib.rs` (`"org.halelinux.space"`), and `main()` in `src/start.rs`, which opens
    `run::Window { title: t("Yer Aç", "Free Up Space"), id: ID, size: SIZE }`. `--help` begins with the name `hale-NAME`, an unknown argument
-   is an error. `crates/common` has what all share: `haled`, the bus, portals, the frame of a page.
+   is an error. `crates/common` has what all share: `haled`, the bus, portals, the frame of a page. What a person writes with it belongs
+   into a folder they can see, such as *Documents*: Backup leaves hidden folders out unless *Files and app settings* is chosen, and
+   `~/.local/state` always. None of our apps keeps such texts yet, so propose the place to the owner.
 2. Its name in: `members` and `[workspace.dependencies]` of `Cargo.toml`; `crates/apps/Cargo.toml`; `crates/apps/src/main.rs`
    (`Some("hale-space") => hale_space::main(),`); `crates/apps/tests/names.rs`; `PROGRAMS` in the `Makefile`; and in `image/tests/image.sh`
-   the check "the small apps are there by name".
+   the check "the small apps are there by name". Then run `cargo check` once: it writes the new crate into `Cargo.lock`, which is committed
+   too. `make` works with `--locked` and stops without it.
 3. In `data/`, named like `ID`: `applications/org.halelinux.space.desktop` (`Keywords` are the words people type when they need it) and
-   `icons/org.halelinux.space.svg.in`.
-4. Nothing runs while the window is closed. A unit in `data/systemd/` needs the owner, and [a preset](#turn-a-service-on-or-off).
-5. The table in the README of `apps`; the README and `docs/apps.md` of `hale`.
+   `icons/org.halelinux.space.svg.in`. Draw the icon like this one: one group with `@WIDTH@` (only the first in a line is filled in), and in
+   it something of the class `ColorScheme-Text` with `@TEXT@` and something of the class `ColorScheme-Accent` with `@ACCENT@`. `make check`
+   wants both colours and no other.
+4. Nothing runs while the window is closed. A unit in `data/systemd/` needs the owner, and
+   [a preset](changes-system.md#turn-a-service-on-or-off).
+5. `tests/window.rs` after the model: every button pressed, and every page in the ways of `every_way()` in `crates/common/src/testing.rs`,
+   which are both languages, night and day, the smallest window, large and wide letters, and designs of people. Without it there are no
+   pictures.
+6. The README of `apps`; the README and `docs/apps.md` of `hale`. The first and the last say *four* apps. If people look for it under another
+   name, it gets a line of the kind `here` in [First Steps](#offer-an-app-from-flathub); OneNote and Notepad stand there already.
 - **Test:** `make check`; `HALE_APPS_OUT=/tmp/apps make test` keeps a picture of every page. `HALE_APPS_MOUNT=1 make check` adds real file
   systems: as root, on a machine that is thrown away.
 - **Tag:** `apps` and `image`. **Existing computers:** it stands in the menu after the update and is not pinned.
@@ -244,190 +287,6 @@ once in `apps`, as `"com.google.Chrome": {"name": "Chrome"}`:
 * `make check`, and `cargo test -- --ignored flathub`, which asks Flathub about every app.
 * **It reaches people with the next medium only**, and is no reason to make one: [iso.md](iso.md#when-a-new-one-is-needed).
 
-## Add an action for the assistant
-
-The example is `power_profile` of the tool `sys_kde_control`. All files are in `core` unless another repository is named.
-
-1. **The contract first:** the table in chapter 3.1, the tier by chapter 3.2. What cannot be taken back is `critical`. There is no action
-   that runs a given command as root, and none is added.
-2. **The action** is a `Def` in one of the lists in `internal/action/` (`desktop.go`, `network.go`, `services.go`, `packages.go`, …):
-
-       {Tool: toolDesktop, Name: "power_profile", Tier: policy.Session, Lane: "power", Args: []Arg{{Name: "profile",
-           Required: true, Check: oneOf("power-saver", "balanced", "performance")}}, Plan: powerProfile},
-
-   `Check` knows one way to write a value and refuses all others; more checks are in `check.go`. Actions with the same `Lane` run one after
-   the other. A new list has to be named in `all` in `action.go`.
-3. **The plan** looks at the computer and changes nothing. It has `Titles` for every point of its life (`Will`, `Doing`, `Done`, `Failed`,
-   `Refused`), `Rows` for the approval screen, `Undo`, and `Nothing` when all is so already. Its `Do` does the work, **looks whether it
-   worked**, and returns the way back: `Back: back(toolDesktop, "power_profile", map[string]string{"profile": now})`. A failure is
-   `problem("…", "…", output)`: Turkish, English, what the program said. Programs are started through `w.Programs` with separate arguments,
-   never through a shell. What only takes back something else has `Internal: true`.
-4. **The words** of the step in `internal/words/words.go`, at most 32 characters each, first while it runs, then afterwards:
-   `"sys_kde_control/power_profile": p("Güç ayarını değiştiriyor", "Güç ayarını değiştirdi",
-   "Changing the power mode", "Changed the power mode"),`
-   and its group in `internal/action/kinds.go`, from which Hale Center shows what Memo may do.
-5. **Tests** in `internal/action/`. `TestEveryAction` gets a line such as
-   `{kde, "power_profile", args{"profile": "power-saver"}, nil, "Güç tasarrufu açıldı", "", "", true},` whose last word says that it can be
-   taken back. What is refused stands in `TestImpossible`, wrong values in `TestBadRequests`, what goes wrong in `TestFailures`, and what
-   Memo sends in `internal/memotest/memotest.go`. An action without a line there, without words or without a group fails.
-6. **Memo's side** is a patch: [memo.md](memo.md#make-change-or-drop-a-patch). In Memo's `internal/agent/tools_os.go` the entry in
-   `osToolSpecs` gets the action in `enum`, its arguments, and a phrase in the description, which is all that the model knows.
-   `memo-package/patches/0035-*.patch` is an example. In `core`, `MEMO_SOURCE=/path/to/that/clone go test ./internal/action` compares both
-   sides; without the source the comparison is skipped.
-7. `docs/memo.md` of `hale`. The front page of the website quotes some steps by name (`moments` in `content.go`).
-- **Test:** `make check`, then the action itself on a running Hale: ask Memo for it, approve, refuse, take it back in the activity.
-- **Tag:** `core` and `memo-package`, together. Commits of `core` to read: `b8ff460`, a small one, and `073ad84`, with a program of its own.
-
-## Change a rule of the guard
-
-`hale-guard` sees what Memo and everything started by it does. It ships with `"mode": "watch"`: it writes down and refuses nothing.
-`enforce` for everybody is the owner's decision, and no rule is loosened for Memo's convenience.
-
-* **One more name** is the usual case: `Names` in `guard/internal/rules/names.go`, such as the folder of a browser under `TagBrowser` or a
-  file with passwords under `TagSecret`. At most 31 bytes, no `/`, 256 names in all. Commit `0cbcb71`.
-* **A new rule** has a number in `enum rule` in `internal/kernel/bpf/guard.h` and the same one in `internal/rules/rules.go`, a line in `All`
-  there with both languages, its decision in `what.h` or a hook in `guard.bpf.c` beside `guard.h`, and a line in `TestSameNumbers` in
-  `internal/kernel/event_test.go`. Its row goes into the README; `SECURITY.md` of `hale` says what is watched. When the usual sentence in
-  the journal does not fit: `listed` in `internal/book/words.go`.
-* **Both need an attempt** in `tests/attempts/list.go`: `{"passwords: of Firefox", read(fox + "logins.json"), true, false},`. The first
-  word: the guard refuses it. The second: only root could do it anyway. Add one that must go on working, too. The files: `files.go`.
-- **Test:** `make check` needs `clang` and `llvm-strip`. `make vm TREE=/path/to/image` plays all attempts in QEMU, without KVM, and ends
-  with `0 things that were not as they should be`. On a computer: `journalctl -t hale-guard`. **Tag:** `guard`.
-
-## Add or remove a Fedora package
-
-The lists are in `image/packages/`. `system.txt` and `desktop.txt` install a package with what it requires; what it only recommends does not
-come along, so name it too. `remove.txt` takes a package out of Fedora's base; patterns such as `sssd-*` are possible. `prune.txt` takes out
-what others brought along as a hard requirement, without asking rpm: nothing that stays may need its files.
-
-1. Apps for people come from Flathub, not from here. What makes the system clearly larger needs the owner.
-2. One name in each line. A comment above it says who needs it, as in commit `f6a71d2` for `bubblewrap`; behind the name it does not work.
-3. If it brings a service, decide [in the preset](#turn-a-service-on-or-off). If something depends on it, add a line to
-   `image/tests/image.sh`, which runs in every build.
-4. **An account or a group of its own** stops the build at *the accounts of services have their fixed numbers*, which names it. Give it a
-   line in `image/packages/accounts.txt` with the next lower number, such as `u greetd 970 "greetd daemon" /var/lib/greetd` (`g` for a
-   group alone). Never change or reuse a number: files on installed computers belong to numbers.
-5. Its folders in `/var` are added by the build. `lint.sh: added to hale-var.conf` in the log names the lines; take them into
-   `image/rootfs/usr/lib/tmpfiles.d/hale-var.conf`.
-6. What people download for it: build before and after, then `python3 tooling/colab/compare-images.py OLD NEW` with the two OCI folders.
-- Nothing holds a version: every build takes what Fedora has that day. `/usr/share/hale-packages.txt` in the image has the names. A name in
-  `prune.txt` that is not there any more is only reported.
-- **Test:** build the image, then an installation and an update. **Tag:** `image`. **Existing computers:** all of it comes and goes with
-  the update. What a removed package has left in `/var` stays.
-
-## Turn a service on or off
-
-1. The unit comes with a package of Fedora or with a part of ours, where `make install` copies it. It is not enabled there.
-2. The decision is one line in `image/rootfs/usr/lib/systemd/system-preset/40-hale.preset`, or in `user-preset/40-hale.preset` for services
-   of the person: `enable hale-guard.service`, `disable sshd.service`. What is not named follows Fedora's presets, so name it.
-3. Prefer a socket, a timer or a path to a program that is always there (`haled.socket`, `memo.timer`; commits `ac3277d`, `8e86280`). What
-   always runs needs the owner, and a number: `tooling/vm/memory.sh`, as root on a running Hale, lists what each program takes.
-4. Some units are in no preset, and no line there switches them off: [which, and when that is right](system.md#what-runs).
-- **Test:** `image/tests/image.sh` fails when a unit named with `enable` does not exist or one of ours is not valid. On the started system:
-  `systemctl is-enabled NAME` and `systemctl --failed`, both also with `--user`.
-- **Tag:** `image`, and the repository of the unit. **Existing computers:** it is switched with the update, except where somebody has
-  switched that unit by hand. So test an [update](testing.md#example-an-update), too.
-
-## Change the kernel, SELinux or the firewall
-
-| What | File in `image` | Example |
-|---|---|---|
-| a kernel argument | `rootfs/usr/lib/bootc/kargs.d/10-hale.toml` | `"rd.emergency=reboot"`, commit `200616f` |
-| a setting of the running kernel | `rootfs/usr/lib/sysctl.d/60-hale.conf` | `vm.swappiness = 150` |
-| what is in the initramfs | `rootfs/usr/lib/dracut/dracut.conf.d/60-hale.conf` | `omit_drivers+=" … "`; it has to stay below 100 MB |
-| SELinux | `selinux/hale.cil` | commit `c324011` |
-| what Memo may not do unasked (polkit) | `rootfs/usr/share/polkit-1/rules.d/05-hale.rules` | the list `haleAsks`, commit `7ec65c9` |
-| access to devices | `rootfs/usr/lib/udev/rules.d/71-hale-seat.rules` | |
-
-* **SELinux.** `sudo journalctl -b -o cat _TRANSPORT=audit | grep denied` shows what was refused. Allow exactly that and say why in a
-  comment, such as `(allow system_dbusd_t unconfined_service_t (fifo_file (read write)))`. Never switch it off or make something permissive.
-* **Firewall.** Hale has no rules of its own; `firewalld` runs with the zone of Fedora's package. A port open for everybody is the owner's
-  decision. Usually an app asks `haled` for `firewall_add_port`, as Send does for `4253/tcp`: the person approves it and can take it back.
-- **Test:** in a test machine, a start, a start that fails, and an update. **Tag:** `image`. **Existing computers:** all of it arrives with
-  the update. bootc adds and removes kernel arguments and leaves alone what was added on that computer. Files that are in `/var` already
-  keep their old SELinux label; a line `Z PATH` in a file in `/usr/lib/tmpfiles.d` would set the new one at each start (not tried yet).
-
-## Change the installer
-
-It is on the medium only. **No tag brings it to people**, and it is rarely reason for a new one: [iso.md](iso.md#when-a-new-one-is-needed).
-`hale-install` writes the disk, `hale-installer` shows the pages. They talk in JSON: contract, chapter 5.
-
-**A page**, in `installer/crates/hale-installer`. Commit `645b8e2` adds signing in, with all that belongs to it:
-
-1. `enum Page` and `name()` in `src/pages/mod.rs`; the page itself in `src/pages/NAME.rs`, `appearance.rs` is a short one; its line in
-   `content` and its keys in `key`, both in `src/app.rs`.
-2. When it comes: `way()` in `src/app/way.rs`. What it refuses: `next()` there. Its row on the last page: `src/pages/summary.rs`.
-3. What the person chose: `src/plan.rs`, chapter 5 of the contract, `plan.rs` and `check.rs` in `crates/hale-install/src`, then
-   `configure.rs` there. If the first start has to do it: chapter 6 and `core/internal/firstboot`.
-4. A state in `STATES` in `tests/pictures.rs`, a place in `tests/flow.rs` and `tests/vm/play.py`, and [six languages](#change-a-text).
-
-**A step of the work**, in `installer/crates/hale-install/src`: `Step`, `Piece` and its seconds in `Shares` in `report.rs`; the call in
-`steps()` in `run.rs`; its sentences in `messages.rs` (`disk_ready: "Disk hazır", "The disk is ready";`). Commit `5a7b969` adds one. A
-program without which nothing goes on stands in `PROGRAMS` in `run.rs`, and its package in `iso/packages.txt`. A step has to bear being
-stopped at any moment, and it never touches a disk that the person did not choose.
-
-- **Test:** `make check`. `make pictures` writes every page to `build/pictures`; after a wanted change
-  `HALE_UI_ACCEPT=1 cargo test -p hale-installer --test pictures` replaces the kept ones. `hale-install run --dry-run < plan.json` only
-  prints the commands. `play.py` plays the pages in QEMU with an engine that only pretends; how to call it stands at its top. Last comes
-  [an installation](testing.md#example-an-installation) from a new medium.
-
-## Change the boot screen or the boot menu
-
-Nearly all words are pictures, because neither fonts nor languages are there so early. `make build` in `boot` draws them.
-
-* **A text:** `boot/internal/words/words.go`, English first. Commit `3d791a9`. The titles of the versions: `libexec/hale-boot-menu`.
-* **A new state of the boot screen:** its text there, what it does in `internal/splash/hale.script`, its name in `libexec/hale-splash` (it
-  knows `start`, `preparing`, `updating`, `firmware`, `resetting`, `failed`), and somebody who calls `hale-splash state NAME`. Commit
-  `4019f0d` adds the empty battery, which systemd reports by itself.
-* **The menu:** looks in `internal/menu/`, behaviour in `grub/hale.cfg`. It stays one single statement: GRUB runs it whole or not at all.
-- **Test:** `make check`, look at `build/plymouth` and `build/grub`, and always
-  `make starts TREE=/path/to/image EFI_MODULES=/path/to/x86_64-efi`: it starts emulated computers with BIOS, UEFI and Secure Boot; pictures
-  are in `build/starts`. A fault here can keep a computer from starting or from asking for its disk password, so try an
-  [encrypted installation](testing.md#example-an-installation) too.
-- **Tag:** `boot`. **Existing computers:** the boot screen is part of the initramfs and comes with the update. The menu is copied to `/boot`
-  ten seconds after the login screen (`hale-boot-good.timer`), so it is the new one from the second start on. Two files in `grub/` reach
-  new installations only: see the traps of [boot](repositories.md#boot). The menu of the medium comes with the next medium.
-
-## Move to a new Fedora
-
-**A new Plasma, or anything else, inside the same Fedora** comes by itself with the next release, and nothing warns you. After a large step
-go through step 3 below. **A new Fedora** is a project of its own, with the owner. Work on branches, and build on Google Colab.
-
-1. The number stands in five repositories. This finds the places, from the folder that holds them:
-
-       for r in core hale image iso tooling; do
-           git -C $r grep -nE 'fedora-(bootc|toolbox):45|(releasever|VERSION_ID)=45|[Ff]45|(release|Fedora) 45'; done
-
-   In `tooling/colab/build-image.sh` the day changes along on which that Fedora came out; packages are sorted into layers by it.
-   `HALE ?= 45` in `memo-package/Makefile` is something else: the oldest Hale that a new Memo works with.
-2. **The address `ghcr.io/hale-linux/hale:45` stays `45`** for as long as computers shall get updates. It is the name of the channel, not
-   the version of Fedora. So nothing else changes in the workflows, and nothing in `tooling/colab/{publish,release}-image.sh`, in the
-   installer or on the medium.
-3. What depends on Plasma: `make check HALE_TREE=/path/to/image` in `theme` (settings that nobody reads any more), the scenes of `desktop`,
-   `theme` and `design` in the new image, the icons that programs ask for in `brand/internal/icons/testdata/asked.txt`, and the
-   [files that were copied](repositories.md#files-of-others-that-hale-copied).
-4. A package to install that the new Fedora does not have stops the build; the end of `/content/jobs/packages.log` names it.
-5. Every level of [testing.md](testing.md#the-levels), above all the update from the published version, the way back, and the question for
-   the disk password. Try the oldest medium, too: [iso.md](iso.md#what-must-not-change-in-the-image).
-- **Tag:** all that changed, together.
-
-## Add a repository to Hale
-
-The owner creates it. It is public from the first push on.
-
-1. A README, a `LICENSE`, and a `Makefile` with `build`, `check` and `install DESTDIR=… PREFIX=/usr` (contract, chapter 2). `install` writes
-   below `/usr` and `/etc` only, and no file with extended attributes (`setcap`), or the build of the image stops.
-2. `image/parts.txt`: its name, at the place where its layer belongs. A later part may replace files of an earlier one.
-3. `image/release/versions.txt`: `NAME - COMMIT`, small letters and `-` only, then all 40 digits. **Without this line no tag of it counts.**
-4. `image/.github/workflows/release.yml`: its name in one of the two lines with `parts.sh` in the step *Parts*.
-5. New compilers: `tooling/colab/toolchains.sh`, with version and checksum. The line runs `make check` of a new tag on Ubuntu, as root;
-   programs that only this needs are fetched in `image/release/check.sh`.
-6. The lists for readers: [repositories.md](repositories.md) and the command that fetches everything in
-   [AGENTS.md](../AGENTS.md#the-first-ten-minutes); the README and `docs/building.md` of `hale`.
-- **Test:** `bash tests/release.sh` in `image`, without a network; then [a trial](releases.md#a-trial-with-the-tag-test) with `main=true`.
-- **Tag:** first push everything, then the new repository **and** `image`, because `parts.txt` counts from the newest tag of `image`, while
-  `versions.txt` and the workflows count from its `main`; also `tooling` after step 5.
-
 ## Change the website
 
 Repository `hale-linux.github.io`. **A push to `main` is public about a minute later**, without a tag. Sentences and questions of the front
@@ -441,7 +300,8 @@ in `assets/site.css` and `assets/home.css`; version, address, size and sum of th
 ## Change the documents
 
 They are for people who use Hale, in `hale`: English in the root and in `docs/`, Turkish below `tr/` with the same names. Change both, and
-say only what is true today. There is no tag. The website takes them over within six hours, or at once with *Run workflow* there.
+say only what is true for the published version; the rest [waits on a branch](#how-every-recipe-begins-and-ends). There is no tag. The
+website takes them over within six hours, or at once with *Run workflow* there.
 
 * The first lines lead to the other language: `*[Türkçe](../tr/docs/updates.md) · [Overview](../README.md)*`.
 * A new one: both languages, the tables in both READMEs, and a line in `documents` in the website's `main.go`, such as

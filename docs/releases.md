@@ -17,14 +17,22 @@ A commit without a tag reaches nobody. A new ISO is not needed.
 
 ## Where this stands
 
-24 December 2026: **no Hale has come out of the line by itself yet.** 0.2 and 0.2.1 were published
-[by hand](#publish-an-image-that-was-built-elsewhere). The line was then made anew and is on `main` since that evening.
-Two [trials](#a-trial-with-the-tag-test) with what was on `main` went through from the tests to `hale:test`, and an installed 0.2.1 took the
-result in Hale Center. What happens only with the tag `45` has not run yet: *Write it down*, the issues, the second try, *Try* afterwards.
+25 December 2026: **no Hale has come out of the line by itself yet.** 0.2 and 0.2.1 were published
+[by hand](#publish-an-image-that-was-built-elsewhere). The line was then made anew and is on `main` since the evening of 24 December. Three
+[trials](#a-trial-with-the-tag-test) with what was on `main` went through from the tests to `hale:test`. The medium of 0.2.1 installed the
+last one, and an installed 0.2.1 took it, in Hale Center and by itself. What happens only with the tag `45` has not run yet: *Write it
+down*, the issues, the second try, *Try* afterwards.
 
 ***Clock* is switched off by hand**, so **a tag starts nothing today**. `gh workflow list -R Hale-Linux/image --all` shows whether that is
 still so (`disabled_manually`). Switching it on is the owner's decision: [Hold the line](#hold-the-line). What is missing and when this
 chapter goes: [HANDOFF.md](../HANDOFF.md#open), point 1.
+
+**The first release of the line has to bring the tags of `tooling` and `image` too**, whatever it is made for. The line takes its build
+scripts from the last tag of `tooling` and what goes into the system from the last tag of `image`. Both are `v0.2.1`, from before the line
+was made anew: without the fixed numbers of the service accounts, and with whatever compilers are the newest that day. Every trial ran with
+`main=true`, so nobody has tried the line with these old states. "Repair this one thing and release it" therefore means today: show the
+owner what else waits (`release/newest.sh --main release/versions.txt`), propose to release all of it, make a trial, and set all tags in one
+go. Memo's tag `v5.3.1` comes along by itself; the patches for it are on `main` of `memo-package`, which needs its tag for that.
 
 ## Two kinds of numbers
 
@@ -84,7 +92,10 @@ something is new; Hale Center makes the row *Renewed* from it. 0.2.1 does not ha
    `git log --no-merges --format='* %s' "$(git describe --tags --abbrev=0)"..`
 7. You know what the next Hale will bring: `release/newest.sh release/versions.txt` in a clone of `image` lists every tag that is newer than
    the published Hale, and prints nothing when there is none. With `--main` before it, it lists what is on `main` and not published.
-8. You have the time to watch it until it is out.
+8. The clock runs: `gh workflow list -R Hale-Linux/image --all` says `active` beside *Clock*. With `disabled_manually` a tag alone starts
+   nothing. Then ask in the same message what shall follow the tag: [start the line once](#start-the-line-now) or
+   [switch the clock on](#hold-the-line). Either takes every tag that waits.
+9. You have the time to watch it until it is out.
 
 ## Making the tag
 
@@ -96,7 +107,7 @@ something is new; Hale Center makes the row *Renewed* from it. 0.2.1 does not ha
 * **Only `vN.N.N` counts.** `v0.2`, `0.2.2`, `v0.2.2-test` and `v0.2.2-rc1` are ignored, and so is a tag lower than the last one.
 * **Never move or reuse a tag that was pushed.** The line compares names, so a moved tag is ignored. A change needs the next number.
 * **The first tag of a repository** can be any `vN.N.N`. It counts only when the repository has a line in `versions.txt`: `name - COMMIT`,
-  with all 40 digits. How a repository is added: [changes.md](changes.md#add-a-repository-to-hale).
+  with all 40 digits. How a repository is added: [the recipe](changes-system.md#add-a-repository-to-hale).
 * **Several repositories for one change:** first push all commits, then all tags in one go, first those on which the others depend. The line
   takes all that it finds in one look. If it comes in between, the rest becomes a Hale of its own, an hour later. So the new state of each
   repository has to work with the published state of the others: the side that understands both comes first.
@@ -153,18 +164,18 @@ list and the number are fixed:
   `ghcr.io/hale-linux/hale:45`. Nobody is asked: the environment `release`, which holds the key, only demands that the run belongs to the
   branch `main`.
 * When Fedora has not made its base anew for 30 days, an issue says *Fedora 45 has come to its end*:
-  [move to a new Fedora](changes.md#move-to-a-new-fedora).
+  [move to a new Fedora](changes-system.md#move-to-a-new-fedora).
 
 **What counts from where.** From `main` of `image`, at once and without a tag: the workflows, `release/`, `signing/`, and a `VERSION` that
 was raised. From the newest *tag*: everything else in `image` (packages, `rootfs`, `build`, `tests/image.sh`) and all other repositories,
-also `tooling/colab`. So a repair of a build script needs a tag in `tooling`, and this tag is a release too. (*Publish* is different: it
-takes the scripts of `tooling` from `main`.)
+also `tooling/colab`. So a repair of a build script needs a tag in `tooling`, and this tag is a release too. (*Publish* and *Try* are
+different: they take `tooling` from `main`, so a repair in `tooling/vm` needs none.)
 
 **What the line does not do.** It does not ask whether a tag lies on `main`. Before a version is out, nobody logs in, opens a program or
 looks at the screen. The update is tried from the published version only, and by `bootc` from a second disk: without Hale Center, `haled`
-and the signature. **Afterwards**, when computers have it already, the workflow *Try* does that part with the medium of 0.2.1, as a person
-would: it installs without internet and takes the update in Hale Center, installs with internet, and installs in English
-([more](testing.md#on-github-try)). To have it before, make [a trial](#a-trial-with-the-tag-test) first.
+and the signature. **Afterwards**, when computers have it already, the workflow [*Try*](testing.md#on-github-try) does that part with the
+medium of 0.2.1, as a person would: it takes the update in Hale Center, waits for it to come by itself, and installs with and without
+internet. To have it before, make [a trial](#a-trial-with-the-tag-test) first.
 
 ## On a computer
 
@@ -229,6 +240,9 @@ Which step failed, what its words mean, and where the repair belongs: [troubles.
   only. A repeated run uses the workflow of its first try, so a repair of the workflow does not count. When a newer Hale is out by then, it
   refuses.
 
+**While *Clock* is held,** neither a new tag nor a closed issue starts anything: [start the line](#start-the-line-now) yourself, with the
+owner's word.
+
 If the image is out and the job cannot be repeated any more, write it down by hand, in a fresh clone of `image`, and close the issue then:
 
     gh run download RUN -R Hale-Linux/image -n next -D /tmp/next            # kept for 3 days
@@ -255,12 +269,12 @@ takes Memo at its newest tag. What is only on another branch is tried on a Colab
 also what the workflow takes when no tag is given, and `main` with the tag `45` is refused.
 
 While a trial runs, the clock waits: a tag that is pushed now is built afterwards. When it has gone through, take its result as a person
-would, with login, Hale Center, approval and signature. In about ten minutes, with a picture of each step in the artifact `try-update`:
+would, with login, Hale Center, approval and signature. That takes 15 to 20 minutes and leaves a picture of each step:
 
     gh workflow run try.yml -R Hale-Linux/image -f tag=test
 
-An installed 0.2.1 follows `hale:test` there and gets the update. The same on a test machine of your own, where you can look around
-afterwards: [way A](testing.md#other-images).
+The medium of 0.2.1 [installs the trial there, and its own version, which then has to take it](testing.md#on-github-try). The same on a test
+machine of your own, where you can look around afterwards: [way A](testing.md#other-images).
 
 ## By hand
 
@@ -303,8 +317,8 @@ Only when GitHub cannot build and the release cannot wait. 0.2 and 0.2.1 came ou
        tar -C OCI-FOLDER --sort=name --mtime=@0 --owner=0 --group=0 -cf hale-oci.tar . && sha256sum hale-oci.tar
        gh workflow run publish.yml -R Hale-Linux/image -f release=0.2.2 -f sha256=SUM -f address=https://… -f tag=45
 
-   To try the way itself, leave the `45` out: without it both take `test`, which reaches nobody. The script then wants a name that is no
-   plain number, such as `0.2.2-test`. Delete that release afterwards.
+   To try the way itself, leave the `45` out: then both take `test`, which reaches nobody. The script wants a name such as `0.2.2-test` for
+   that; delete that release afterwards.
 
 4. `gh run list -R Hale-Linux/image -w publish.yml`. The log of *Sign and publish* ends with `published sha256:… with 1 signature(s)`. If it
    fails, the computers have nothing new: repair and repeat, or take the commit of step 1 back.
@@ -329,10 +343,11 @@ Only when GitHub cannot build and the release cannot wait. 0.2 and 0.2.1 came ou
 
        skopeo copy --preserve-digests docker://ghcr.io/hale-linux/hale:0.2.2 docker://ghcr.io/hale-linux/hale:45
 
-   Every version that comes out of the line has such a lasting name. 0.2 and 0.2.1 have none: there it is `hale@sha256:…`, and the digest
-   is in the log of the run that published it (`gh run view RUN -R Hale-Linux/image --log | grep 'published sha256'`). It needs a token that
-   may write packages of the organisation. People with the bad version can then take the older one with `hale update`: the approval screen
-   says that it is older, and asks for the password. (Hale Center of 0.2 and 0.2.1 calls it "a new version", later ones do not offer it.)
+   Every version that comes out of the line has such a lasting name. 0.2 and 0.2.1 have none, there it is `hale@sha256:…`: that of 0.2.1 is
+   `29f67db45d3db157a49c69005fc6b2961390c26773741437d526768b411344da`, that of 0.2 stands in [testing.md](testing.md#other-images). It needs a
+   token that may write packages of the organisation. People with the bad version can then take the older one with `hale update`: the
+   approval screen says that it is older, and asks for the password. (Hale Center of 0.2 and 0.2.1 calls it "a new version", later ones do
+   not offer it.)
 5. Leave the release and its number in place. Say in its notes what was wrong.
 
 The worst case is a version that can no longer update itself. Then step 2 is all that is left, and every person has to do it. That is why
@@ -363,7 +378,7 @@ A new version of an app of Hale is made in the same way: `center` for Hale Cente
     git tag --sort=-v:refname | head -1                                   # v0.2.1
     # the owner has asked for the release
     git tag -a v0.2.2 -m "Updates are found after sleep" && git push origin v0.2.2
-    gh run list -R Hale-Linux/image -w release.yml -L 3                   # after ten minutes at the latest a new run
+    gh run list -R Hale-Linux/image -w release.yml -L 3                   # after ten minutes at the latest a new run, if the clock is on
 
 ### 2. A change in the toolkit `ui`
 
@@ -382,8 +397,9 @@ installs itself: the login screen, the approval screen and the password window.
     for r in ui center apps; do git -C $r tag -a v0.2.2 -m "Tab scrolls to a field"; done
     for r in ui center apps; do git -C $r push origin v0.2.2; done
 
-`cargo update` takes the newest commit on `main` of `ui` from GitHub, so `ui` has to be pushed first. `installer` needs the commit and no
-tag for now: people get it with the next medium, and this alone is no reason to make one.
+`cargo update` takes the newest commit on `main` of `ui` from GitHub, so `ui` has to be pushed first. When the change can be seen, the loop
+stops at `installer`, after `center` and `apps` are pushed: [why, and how to go on](repositories.md#the-toolkit). `installer` needs the
+commit and no tag for now: people get it with the next medium, and this alone is no reason to make one.
 
 ### 3. A new Memo
 
@@ -410,8 +426,17 @@ The next look takes both, and the issue is closed when the new Hale is out.
 From that commit on the next Hale is called 0.3, **whichever repository's tag starts it**. After it come 0.3.1, 0.3.2 and so on by
 themselves. `VERSION` is two or three plain numbers in quotes; anything else stops the job `look`. 1.0 goes the same way.
 
+**The tag of `image` alone brings only what is in `image`.** What else is on `main` and shall be part of 0.3 needs its tag too, set together
+with this one: `release/newest.sh --main release/versions.txt` lists it. So ask the owner two things in one message: whether all of that
+goes out, and whether what is on `wip` shall be part of it (it is [not finished](../HANDOFF.md#wip-widgets-and-free-shapes)). Then comes a
+trial of `main`, *Try* of its result, and all tags in one go.
+
 What else names the version: `README.md` and `tr/README.md` in `hale`, `Version` and `Stage` (*beta*) in `release.go` of the website, and
 [HANDOFF.md](../HANDOFF.md). The word *beta* goes only when the owner says so. A new medium is a question of its own.
+
+`Version` stands on the website beside the button for the download, with the size and the sum of the medium. As long as `Download` is empty
+there is no button, and it can be raised with the release. Once a medium is offered, raising it alone would call the file of an older medium
+*Version 0.3*. Whether the page then names the newest Hale or the medium is not decided: ask.
 
 ## Never
 

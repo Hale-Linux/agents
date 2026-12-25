@@ -12,7 +12,8 @@ The code on `main` is right. If this guide says something else, the guide is wro
 1. **A tag is a release.** `git push origin v1.2.3` in almost any repository becomes an update for every installed computer, without another
    question, whatever branch the tag is on. So does *Release* or *Publish* started by hand with `-f tag=45`, the channel of everybody. Do
    either only when the owner has asked for a release. A commit without a tag reaches no computer. But three things take effect as soon as
-   they are on `main`: the website, the documents in `hale`, and the release line itself (`.github/workflows/` and `release/` in `image`).
+   they are on `main`: the website, the documents in `hale`, and the release line itself (`.github/workflows/`, `release/`, `signing/` and a
+   raised `VERSION` in `image`).
 2. **Do not invent.** Interfaces are in CONTRACTS.md, colours and sizes in
    [tokens.json](https://github.com/Hale-Linux/brand/blob/main/tokens.json), the way things are done in the repository you are in. Look
    there first. If it is not there, ask or propose; do not make up a second way.
@@ -27,7 +28,8 @@ The code on `main` is right. If this guide says something else, the guide is wro
 
 ## The first ten minutes
 
-The commands in this guide are for `bash`; `fish` and `zsh` read some of them differently. Everything is public: reading needs no account.
+The commands in this guide are for `bash`; `fish` and `zsh` read some of them differently. Everything is public. Only for the logs and
+artifacts of runs one has to be signed in to GitHub: without an account ask the owner for them.
 
 **1. Get everything, side by side.** The repositories expect each other as neighbours (`../brand`). Together they are about 60 MB.
 
@@ -42,19 +44,19 @@ If they are there already, somebody may be working in them: read [Several agents
 **2. See where each one stands.** This prints a line for each, such as `core  main  changed 0  to pull 0  to push 0  without a tag 0`:
 
 ```bash
-for r in */; do r=${r%/}; [ -d "$r/.git" ] || continue
+for r in */; do r=${r%/}; [ -e "$r/.git" ] || continue
     git -C "$r" fetch -q --prune --tags
     last=$(git -C "$r" describe --tags --abbrev=0 --match 'v*' origin/main 2>/dev/null)
     printf '%-20s %-7s changed %-3s to pull %-3s to push %-3s without a tag %s\n' "$r" "$(git -C "$r" branch --show-current)" \
         "$(git -C "$r" status --porcelain | wc -l)" "$(git -C "$r" rev-list --count HEAD..origin/main)" \
-        "$(git -C "$r" rev-list --count HEAD --not --remotes)" "$(git -C "$r" rev-list --count "${last:+$last..}origin/main")"
+        "$(git -C "$r" rev-list --count HEAD --branches --not --remotes)" "$(git -C "$r" rev-list --count "${last:+$last..}origin/main")"
 done
 ```
 
 | You see | It means |
 |---|---|
 | `main` and three times 0 | a good place to begin |
-| `changed` or `to push` is not 0 | somebody has not finished here. Leave the folder alone and make a worktree |
+| `changed` or `to push` is not 0 | somebody has not finished, in this folder or on another branch: `git -C NAME branch -vv` and `git -C NAME worktree list` show where. Leave the folder alone and make a worktree |
 | `to pull` is not 0 | on `main`: `git -C NAME pull --ff-only`. On another branch: so many commits of `main` are missing there |
 | `without a tag` is not 0 | this is on `main`, and no installed computer has it. `installer` and `iso` wait for a medium; for `hale`, `agents` and the website it means nothing |
 
@@ -97,7 +99,8 @@ A line that cannot apply is skipped. A line that was not done is named in the re
 - [ ] A change to services, to `/etc`, to files that move, or to several repositories at once was tested one level up, and as an **update**
       too, not only as a new installation.
 - [ ] The other side of the interface, the [copies and pins](docs/repositories.md#what-depends-on-what), the README, and the documents in
-      [hale](https://github.com/Hale-Linux/hale), English **and** Turkish, say the same as the code.
+      [hale](https://github.com/Hale-Linux/hale), English **and** Turkish, say the same as the code. In `hale` and on the website that waits
+      [on a branch](docs/changes.md#how-every-recipe-begins-and-ends) until people have the change.
 - [ ] The diff has nothing that was not asked for, no secret, no name, no address, no path of somebody's computer.
 - [ ] Everything is committed and pushed (if another agent leads: committed on your branch), and `git status` is empty. Worktrees and
       branches that nobody needs any more are gone.
@@ -115,6 +118,10 @@ The next agent does not know your conversation. It has GitHub and this guide, no
   branch whose name says what it is, and is pushed. The message of its last commit says what works and what does not.
 * HANDOFF.md gets an entry for it: what it is meant to become, what is there, what is missing, what depends on what, how far it was tested.
 * Do this while there is still time. An unfinished commit on a branch is worth more than a finished change that nobody can find.
+* **A merge that is half solved** cannot be pushed. Solve it and commit it on its branch, also when tests still fail, and say so in the
+  message. Or take it back with `git merge --abort`, and write into HANDOFF.md which files conflict and what you found out.
+* **The clone of Memo is on no server**, because it is never pushed. What is in it counts only as patches: finish or abort the rebase, write
+  them with `make patches MEMO_SRC=../memo-hale` in `memo-package`, commit on a branch there, and push.
 * If another agent gave you the task, your report is the handover: repository, branch, commit, tests, open questions.
 
 ## Several agents at once
@@ -134,7 +141,9 @@ The next agent does not know your conversation. It has GitHub and this guide, no
   HANDOFF.md, the pins in `Cargo.lock`. The others commit on their branch and report; they push only when they were told to.
 * `main` is a straight line: rebase, no merge commits. Run `make check` again after taking work over: two changes that pass alone can fail
   together. A branch that others have already, such as `wip`, takes `main` in with a merge and is never rebased.
-* **A folder with changes that are not yours belongs to somebody.** Do not commit, stash, reset or switch there.
+* **A folder with changes that are not yours belongs to somebody.** Do not commit, stash, reset or switch there, however old they are. Only
+  when the owner says that its agent has ended: commit what lies there as it is, on a branch of its own, say in the message that nobody has
+  looked at it yet, push it, and go on from that commit.
 * Take turns with what needs memory: one large compile (a Rust part, Memo) and one virtual machine at a time.
 
 ## When something here does not work
@@ -153,6 +162,7 @@ If people would notice which way you take, or it is hard to take back, ask. Neve
 
 * push a version tag, publish an image, start *Release* or *Publish* with the tag `45`, or switch *Clock* on or off,
 * put a file where people download it, or change the website's download,
+* write to people in public, such as an answer in an issue: with `gh` it stands there under the owner's name,
 * delete a repository, branch, tag, release or anything you did not make; force-push; rewrite history that was pushed,
 * touch the signing key, secrets, or settings of the organisation; sign in, pay or accept terms in the owner's name,
 * change Memo's own repository (see [docs/memo.md](docs/memo.md)),
