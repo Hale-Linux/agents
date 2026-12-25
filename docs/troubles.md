@@ -328,9 +328,9 @@ Then the system itself. An administrator reads the journal of the system without
 | the login, and black after the password | on the way to the desktop | *The desktop does not come after the login*, below |
 | the desktop, and black after a pause | nowhere, it may sleep | press a key |
 
-**A black login screen counts as a good start** ([why](system.md#from-the-switch-to-the-desktop)), so the boot menu does not come by itself
-after it, and neither after a black desktop: press Esc or F8. Whoever never hits the first second switches the computer off while the ring is
-there, and on again: after a start that was cut off the menu comes by itself.
+**After a black login screen the boot menu comes by itself** at the next start ([how it knows](system.md#from-the-switch-to-the-desktop)).
+**Up to 0.2.2 it does not**, and never after a black desktop: press Esc or F8. Whoever never hits the first second switches the computer off
+while the ring is there, and on again: after a start that was cut off the menu comes by itself.
 
 **This computer, or everybody?** The pictures of the last [*Try*](testing.md#on-github-try) show the desktop in a virtual machine:
 `gh run list -R Hale-Linux/image -w try.yml -L 3`, then `gh run download RUN -R Hale-Linux/image -n try-update -D shots`. When all is well

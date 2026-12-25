@@ -95,7 +95,7 @@ The approval counts for exactly the version that was shown. If the server has an
               ostree-finalize-staged.service  makes the /etc of the new version and its boot entry; then, by a
                                               drop-in of boot, hale-boot-menu titles gives the entries readable names
  coming up    the new version                 its tmpfiles.d, its units, later its programs at login
-              hale-boot-good.service          10 seconds after the login service: this start went well
+              hale-boot-good.service          when the login screen is shown: this start went well
 ```
 
 Switching off and on again is the same as a restart. **Cutting the power is not**, and neither is killing a virtual machine: then the last
@@ -213,7 +213,7 @@ For the computer, as root:
 | `hale-restore.service` | `haled restore` | core | at the start, if a home folder shall go back to a restore point |
 | `hale-firstboot.service` | `hale-firstboot` | core | as long as `/etc/hale/firstboot.json` is there: the first start |
 | `hale-apps.service` | `hale-firstboot apps` | core | until the apps chosen while installing are there |
-| `hale-splash*.service`, `hale-boot-good.timer` | `hale-splash`, `hale-boot-menu` | boot | around the start and the end |
+| `hale-splash*.service`, `hale-boot-good.service` | `hale-splash`, `hale-boot-menu` | boot | around the start and the end |
 | `hale-flatpak.service` | `ln` | theme | at the start, on computers that have the copy of 0.2.1 |
 | `hale-memo.service`, `hale-memo-update.timer` | `hale-memo-update` | memo-package | **does nothing**, see below |
 | `hale-installer.service` | `hale-installer`, `hale-install` | installer | on the medium only |
@@ -243,7 +243,7 @@ Without a unit, only while they are open: `hale`, `hale-center`, `hale-send`, `h
 
 **How a unit is switched on** (contract, chapter 2). With a line `enable …` in one of the two files `40-hale.preset` of `image`; such a unit
 can be switched off on a computer with `systemctl disable`. Only what belongs to something else is linked to it below `/usr/lib/systemd` by
-the part that brings it, and `systemctl mask` is all that stops it there: `hale-splash*.service` and `hale-boot-good.timer` of `boot`,
+the part that brings it, and `systemctl mask` is all that stops it there: `hale-splash*.service` and `hale-boot-good.service` of `boot`,
 `hale-strip.service` of `desktop`, `hale-flatpak.service` of `theme`. `haled.socket` starts four with a line `Wants=`:
 `haled-approve.socket`, `hale-restore.service`, `hale-carry.service` and `hale-carry-now.path`.
 
@@ -384,9 +384,12 @@ The last two lines are on purpose: any program of the person can write a design,
    password window takes its place (`hale-auth-spare.service`). *Without `hale-session`* the field still opens apps and the ring is off.
 8. **Memo**, 15 seconds after the login, if it was set up.
 
-Ten seconds after the login service has started, `hale-boot-good.service` notes in `/boot/grub2/grubenv` that this start went well. It asks
-only whether that service runs, not whether anything is to be seen: [a black screen](troubles.md#a-computer-that-does-not-start) counts as
-good. **Be careful with everything that runs `Before=display-manager.service`: what holds it up brings the menu to every computer.**
+`hale-boot-good.service` notes in `/boot/grub2/grubenv` that this start went well, and without that note the next one shows the menu. A start is
+good when `hale-greeter` says in the journal that the login screen is shown. Without that screen, because nobody is asked for a password or
+KDE's has taken its place, a person has to stay for a minute or switch off from the desktop. (Up to 0.2.2 a timer asked after ten seconds only
+whether the login service runs, so a black screen counted as good.) So never change the sentences that `hale-greeter` writes there without
+`went_well` in `boot/libexec/hale-boot-menu`. **Be careful with everything that runs `Before=display-manager.service`: what holds it up brings
+the menu to every computer.**
 
 ## Where things are on a computer
 

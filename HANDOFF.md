@@ -25,16 +25,11 @@ and in the [releases](https://github.com/Hale-Linux/image/releases).
 |---|---|---|
 | `main` | every repository | what the next tag sends out |
 | `wip` | `core`, `design`, `desktop`, `center`, `memo-package` | widgets and free shapes, see below |
-| `second` | `boot` | a repair for the version after 0.2.2, see below. Somebody was at work there on 25 December: do not push to it |
 | `wip` | `apps`, `brand`, `installer`, `theme`, `ui` | nothing that `main` does not have |
 | `attack`, `release-0.2`, `screens`, `login`, `new-look` | `guard`, `hale`, `installer`, `ui`, `desktop` | old; all of it is on `main` |
 
 Tag only what is on `main`: the release line looks at tags and not at branches, so a tag on `wip` reaches everybody too. Do not merge `wip`
 into `main` without the owner. Repairs go to `main` and are then taken into `wip`, not the other way round.
-
-**`second`** of `boot` goes to `main` before the next tag of `boot`: a start is good only when the login screen was really shown, and a session in
-Windows beside Hale is no failed start. Then [what the start menu does](docs/system.md#from-the-switch-to-the-desktop) and
-[the black login screen](docs/troubles.md#a-computer-that-does-not-start) have to say so.
 
 ## `wip`: widgets and free shapes
 

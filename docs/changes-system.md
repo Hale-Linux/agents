@@ -191,7 +191,7 @@ Nearly all words are pictures, because neither fonts nor languages are there so 
   are in `build/starts`. A fault here can keep a computer from starting or from asking for its disk password, so try an
   [encrypted installation](testing.md#example-an-installation) too.
 - **Tag:** `boot`. **Existing computers:** the boot screen is part of the initramfs and comes with the update. The menu is copied to `/boot`
-  ten seconds after the login screen (`hale-boot-good.timer`), so it is the new one from the second start on. Two files in `grub/` reach
+  ten seconds after the login screen (`hale-boot-good.service`), so it is the new one from the second start on. Two files in `grub/` reach
   new installations only: see the traps of [boot](repositories.md#boot). The menu of the medium comes with the next medium.
 
 ## Move to a new Fedora
