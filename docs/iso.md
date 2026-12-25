@@ -16,7 +16,7 @@ A small system on a USB stick that puts Hale on a disk. It is needed once per co
 
 25 December 2026:
 
-* **The website offers the large medium of 0.2.2.** It was tried from its public address: with and without internet, in Turkish and English,
+* **The website offers the large medium of 0.2.3.** It was tried from its public address: with and without internet, in Turkish and English,
   and through its pages with an old BIOS, with UEFI and with Secure Boot.
 * It lies in a storage of the owner, at `https://haledata.memocpp.com/`; the owner joined that name to it on 25 December. The storage also has
   an address of the kind `*.r2.dev`. **Do not hand that one out:** lines in Turkey cut it often (8 of 12 connections that morning).
@@ -144,7 +144,7 @@ installer needs an answer for a program that only a newer image has.
 
     git clone https://github.com/Hale-Linux/tooling /content/tooling && bash /content/tooling/colab/medium.sh
 
-It makes both kinds out of the published Hale, with `installer` and `iso` from `main`. That of 0.2.2 was made like this, in eight minutes.
+It makes both kinds out of the published Hale, with `installer` and `iso` from `main`. Those of 0.2.2 and 0.2.3 were made like this, in eight minutes.
 At the end it says twice `all checks passed`, and the sizes and sums. Then go on with [Try it](#5-try-it). Steps 1 to 4 are the same one by one,
 for when something fails or the image is not a published one. They run as root in the terminal of the build machine.
 
@@ -158,8 +158,8 @@ for when something fails or the image is not a published one. They run as root i
       make choices && git diff data/memo.json                                 # the choices for Memo, a copy from ../memo-package
       cargo test -- --ignored flathub                                         # are the offered apps still on Flathub?
 
-* The number of the medium is raised by hand in `iso/rootfs/usr/lib/os-release`, on `main`: `VERSION="0.2.2 (Kurulum)"` and
-  `PRETTY_NAME="Hale 0.2.2"`. It is the number of the Hale that the large one carries.
+* The number of the medium is raised by hand in `iso/rootfs/usr/lib/os-release`, on `main`: `VERSION="0.2.3 (Kurulum)"` and
+  `PRETTY_NAME="Hale 0.2.3"`. It is the number of the Hale that the large one carries.
 
 ### 1. A machine and the sources
 
@@ -228,14 +228,14 @@ needed.
 
 Give the large one its name and a sum without a path, and take the files off the machine, which deletes everything when it ends:
 
-    cd /content/out && mv hale-full.iso hale-0.2.2.iso && sha256sum hale-0.2.2.iso | tee hale-0.2.2.iso.sha256
+    cd /content/out && mv hale-full.iso hale-0.2.3.iso && sha256sum hale-0.2.3.iso | tee hale-0.2.3.iso.sha256
 
 ### 5. Try it
 
 In [test machines](testing.md#test-machines), on a computer with KVM and 4 GB of free memory. The repositories lie side by side.
 
     make -C tooling build && mkdir -p ~/.cache/hale/iso
-    cp hale-0.2.2.iso ~/.cache/hale/iso/hale-full.iso && cp hale.iso ~/.cache/hale/iso/
+    cp hale-0.2.3.iso ~/.cache/hale/iso/hale-full.iso && cp hale.iso ~/.cache/hale/iso/
 
 **Without the pages.** `plan.json` holds the answers of a person; `tooling/vm/plans/` has four. What each field allows, what the script prints
 and how to look at the result: [an installation](testing.md#example-an-installation). A new medium has to pass these:
@@ -272,13 +272,14 @@ Only with the owner's word, and by the owner where keys are needed.
 
 1. The owner uploads the file to the storage. Its keys never go into a file that is committed, a log or the build machine. A medium never
    goes into a git repository or a GitHub release.
-2. Fetch it from the public address and compare the sum, before anybody is told:
-   `curl -fL -o check.iso https://haledata.memocpp.com/hale-0.2.2.iso && sha256sum check.iso`
+2. Fetch it from the public address and compare the sum, before anybody is told. Do not ask for the name before the file is there: Cloudflare
+   remembers its 404 for some minutes.
+   `curl -fL -o check.iso https://haledata.memocpp.com/hale-0.2.3.iso && sha256sum check.iso`
 3. The website: `release.go` in the repository `hale-linux.github.io`. All pages take it from there.
 
-       Version:  "0.2.2",                                      // shown until GitHub has named the newest one; Stage stays "beta" until the owner says otherwise
-       Download: "https://haledata.memocpp.com/hale-0.2.2.iso", // the button Download Hale appears as soon as this is not empty
-       Size:     words{"2,00 GB", "2.00 GB"},                  // Turkish and English; a GB is 1,000,000,000 bytes
+       Version:  "0.2.3",                                      // shown until GitHub has named the newest one; Stage stays "beta" until the owner says otherwise
+       Download: "https://haledata.memocpp.com/hale-0.2.3.iso", // the button Download Hale appears as soon as this is not empty
+       Size:     words{"2,01 GB", "2.01 GB"},                  // Turkish and English; a GB is 1,000,000,000 bytes
        Sum:      "64 hexadecimal digits",
 
    `go test . && go run .` with the repository `hale` beside it, and look at `build/` in a browser. **A push to `main` is public within a

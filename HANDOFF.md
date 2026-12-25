@@ -17,7 +17,7 @@ and in the [releases](https://github.com/Hale-Linux/image/releases).
 | Memo | 5.3.1 |
 | Tags | every repository but `agents` and the website has version tags, the first is `v0.2.1`; tags such as `0.2` in `image` are the numbers of Hale itself |
 | Waiting for a tag | `release/newest.sh --main release/versions.txt` in a clone of `image` lists it |
-| Medium | the large one of **0.2.2** is on the [website](https://hale.memocpp.com/#get). That of 0.2.1 stays in the storage, because [every release is tried with it](docs/iso.md#6-give-it-to-people) |
+| Medium | the large one of **0.2.3** is on the [website](https://hale.memocpp.com/#get). That of 0.2.1 stays in the storage, because [every release is tried with it](docs/iso.md#6-give-it-to-people) |
 
 ## Branches
 
