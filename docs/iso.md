@@ -278,7 +278,7 @@ Only with the owner's word, and by the owner where keys are needed.
 
        Version:  "0.2.2",                                      // shown until GitHub has named the newest one; Stage stays "beta" until the owner says otherwise
        Download: "https://haledata.memocpp.com/hale-0.2.2.iso", // the button Download Hale appears as soon as this is not empty
-       Size:     words{"1,97 GB", "1.97 GB"},                  // Turkish and English; a GB is 1,000,000,000 bytes
+       Size:     words{"2,00 GB", "2.00 GB"},                  // Turkish and English; a GB is 1,000,000,000 bytes
        Sum:      "64 hexadecimal digits",
 
    `go test . && go run .` with the repository `hale` beside it, and look at `build/` in a browser. **A push to `main` is public within a
