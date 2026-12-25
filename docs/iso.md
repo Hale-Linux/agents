@@ -24,7 +24,7 @@ A small system on a USB stick that puts Hale on a disk. It is needed once per co
 * The media of 0.2 and 0.2.1 were made without the part `memo-package-medium`. On them nobody can sign in to a subscription for Memo during
   the installation: the page is there and fails at once. After the first login it works. Since then `build-iso.sh` and `iso.sh` refuse such
   a medium, and the installer promises only what its medium can do.
-* Media are made by hand, with [one command](#making-one); no workflow does it. That an old one still installs the newest Hale is tried after each release by the workflow
+* Media are made by hand, with [one command](#making-one); no workflow does it. That an old one still installs the newest Hale is tried before each release by the workflow
   [*Try*](testing.md#on-github-try), with the large medium of 0.2.1.
 
 ## When a new one is needed
@@ -271,9 +271,8 @@ Only with the owner's word, and by the owner where keys are needed.
 5. Tag `iso` and `installer` at the commits that were used, so that this medium can be made again. These tags start nothing.
 
 Leave the file of the medium before in its place for a while: people are downloading it. How long, and where old media are kept for tests,
-is not decided. **That of 0.2.1 has to stay** as long as *Try* fetches it after every release: its address stands twice in
-`image/.github/workflows/try.yml` (the default of `medium`, and `MEDIUM` below it). Without the file every release ends with the issue *An old
-medium and the newest Hale do not go together*. When nobody has that medium any more, put the oldest one there that people still have; it
+is not decided. **That of 0.2.1 has to stay** as long as *Try* fetches it before every release: its address stands twice in
+`image/.github/workflows/try.yml` (the default of `medium`, and `MEDIUM` below it). **Without the file no Hale comes out any more.** When nobody has that medium any more, put the oldest one there that people still have; it
 counts from `main` at once.
 
 ### 7. Clean up

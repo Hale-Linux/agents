@@ -103,8 +103,10 @@ All is well and it still does not run: [start it by hand](releases.md#start-the-
 
 ## A failed release run
 
-The commands that show a run, the step that failed and what it said: [Watching it](releases.md#watching-it). For `45` a failed run is tried
-once more by itself; look at the second one, `gh run list -R Hale-Linux/image -w release.yml` has both. The artifact `logs` (7 days) holds
+The commands that show a run, the step that failed and what it said: [Watching it](releases.md#watching-it). A trial has had its second try in
+the same run. After any other failure a run for `45` is started once more by itself; look at the second one,
+`gh run list -R Hale-Linux/image -w release.yml` has both. The artifact `logs-update` holds the logs of the update from the published Hale,
+`try-NAME` and `try-NAME-again` (14 days) the pictures and the journal of the trials. The artifact `logs` (7 days) holds
 `toolchain-*.log`, `part-NAME.log`, `packages.log`, `initramfs.log` and those of *Start it*, as far as the run came; `next` (3 days) says
 what was to be built, in `versions.txt`, `changed.txt` and `number`; the finished image `oci` (1 day) exists only when the job `build`
 passed.
@@ -121,12 +123,15 @@ passed.
 | *Parts* | `part-NAME.log` | the step names the parts with `NAME FAILED:`. Repair it in that repository, new tag. `No space left on device`, or a program that was killed: keep the two groups of the step, do not build all at once. A download that broke (crates, Go modules, `ui` from GitHub, Flutter's packages, CLIProxyAPI) needs no repair: close the issue |
 | *Test Memo* | the step | `--- FAIL: …`: a patch, or something new in Memo. Repair it in `memo-package`, new tag |
 | *Image* | the step, `packages.log`, `initramfs.log` | Fedora renamed or dropped a package, or a line `FAIL …`: see `build-image.sh` [above](#the-scripts-of-the-build-machine). Repair it in the repository it names, new tag |
-| *Start it* | `start.log`, `update.log` | [below](#start-it-fails). Repair it where the cause is, new tag; if `start.sh` itself is wrong: on `main`, close the issue |
-| *Sign and publish* | the step | [the next chapter](#publishing-and-the-signature). Then repeat the job |
-| *Write it down* | the step | **the image is out already**, and the issue says so. Repeat the job within a day, or write it down by hand |
+| *Start it* | `start.log` | [below](#start-it-fails). Repair it where the cause is, new tag; if `start.sh` itself is wrong: on `main`, close the issue |
+| *The update from the published Hale* | `update.log`, `update.said.log` in `logs-update` | [below](#start-it-fails) |
+| job `sign`, *Sign it and store it* | the step | [the next chapter](#publishing-and-the-signature). Then repeat the job |
+| `try-again / NAME` | the step *Use it*, and the pictures | `waited in vain for …` or `FAIL …` names what did not come. A fault in Hale: repair it there, new tag. A fault in the script: `tooling` on `main`, close the issue. All of them already in *The medium*: the medium could not be fetched |
+| *Let the computers have it* | the step | `Hale N is out already` or `hale:N is another image by now`: repeated too late, close the issue |
+| *Write it down* | the step | **the image is out already**, and the issue says so. Repeat the job within a week, or write it down by hand |
 
 How to set a new tag, close the issue, repeat the job or write it down by hand, and what each of them brings about:
-[When a run fails](releases.md#when-a-run-fails). A run with the tag `test` has no second try and opens no issue: repair, and start it again
+[When a run fails](releases.md#when-a-run-fails). A run with the tag `test` is not started again and opens no issue: repair, and start it again
 as in [releases.md](releases.md#a-trial-with-the-tag-test). Never take a check out of the line because it fails.
 
 **To see before the tag that the repair holds,** push it to `main` and start [a trial](releases.md#a-trial-with-the-tag-test) with
@@ -143,8 +148,8 @@ this step alone, on a [build machine](iso.md#1-a-machine-and-the-sources):
 ### *Start it* fails
 
 There are two rounds. The first installs the new Hale and starts it: `start.log` is what the machine printed, `start.said.log` holds the
-answers, lines that begin with `HALE`. The second installs the published Hale and gives it the new one as an update: `update.log`,
-`update.said.log`.
+answers, lines that begin with `HALE`. The second, the job *The update from the published Hale*, installs that one and gives it the new one as
+an update: `update.log` and `update.said.log`, in the artifact `logs-update`.
 
 | `start.sh` says | Meaning |
 |---|---|
@@ -158,7 +163,7 @@ A service that fails only here often misses something that a virtual machine doe
 
 ## Publishing and the signature
 
-Messages of `publish-image.sh`, in the job `publish` and in the workflow *Publish*:
+Messages of `publish-image.sh`, in the job `sign` and in the workflow *Publish*:
 
 | What it says | Cause and way out |
 |---|---|
@@ -332,8 +337,8 @@ Then the system itself. An administrator reads the journal of the system without
 **Up to 0.2.2 it does not**, and never after a black desktop: press Esc or F8. Whoever never hits the first second switches the computer off
 while the ring is there, and on again: after a start that was cut off the menu comes by itself.
 
-**This computer, or everybody?** The pictures of the last [*Try*](testing.md#on-github-try) show the desktop in a virtual machine:
-`gh run list -R Hale-Linux/image -w try.yml -L 3`, then `gh run download RUN -R Hale-Linux/image -n try-update -D shots`. When all is well
+**This computer, or everybody?** The pictures of the last trial show the desktop in a virtual machine:
+`gh run list -R Hale-Linux/image -w release.yml -L 3`, then `gh run download RUN -R Hale-Linux/image -n try-update -D shots`. When all is well
 there, look first at what a virtual machine does not have, above all a real graphics card with Fedora's newest kernel and Mesa, and at the
 person's own settings. Tell the owner in both cases.
 

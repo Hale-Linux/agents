@@ -1,10 +1,8 @@
 # Testing
 
-Test at the level where the mistake would show, and always the levels below it. A tag brings a change to every computer: there is time to
-test before it and none after it.
+Test at the level where the mistake would show, and always the levels below it. A tag reaches every computer: after it there is no time left.
 
-The commands are meant for the folder in which all repositories lie side by side ([repositories.md](repositories.md)). What to do when a test
-fails: [troubles.md](troubles.md).
+The commands start in the folder in which all repositories lie side by side. When a test fails: [troubles.md](troubles.md).
 
 ## Which test for which change
 
@@ -32,7 +30,7 @@ fails: [troubles.md](troubles.md).
 | `tooling` | `make check`, which only reads the scripts; then use the one you changed |
 | `installer` | pictures; `play.py` (3); then a **new medium** ([iso.md](iso.md)), because only that brings a changed installer, and an installation (5) |
 | `iso` | a new medium ([iso.md](iso.md)), an installation with `-offline`, with `-bios` and with `-secureboot` |
-| something that [old media](iso.md#what-must-not-change-in-the-image) rely on | before the release [*Try*](#on-github-try) with `tag=test`, whose job `newest` installs the trial from the large medium of 0.2.1; and an old small medium with `hale:test` as the [`source`](#other-images) of the plan |
+| something that [old media](iso.md#what-must-not-change-in-the-image) rely on | `image/tests/media.sh` looks in every build for what can be seen in the finished system, and the release line installs it from the large medium of 0.2.1 before anybody has it. To see that before the tag: [a trial](releases.md#a-trial-with-the-tag-test). And an old small medium with `hale:test` as the [`source`](#other-images) of the plan |
 | the website, documents in `hale` | `go test .` in the website's repository, with `hale` beside it: it finds broken links in both languages |
 
 ## The levels
@@ -42,13 +40,13 @@ fails: [troubles.md](troubles.md).
 | 1. The part | `make check` in the repository | its compilers; no root | how it looks, whether it fits the others |
 | 2. What it looks like | pictures of the tests; scenes without a screen | for the scenes Plasma, KWin, bubblewrap | graphics cards, real services |
 | 3. On a real kernel | `make vm…`, `make starts`, `play.py` | QEMU (no KVM) and an unpacked image | the whole system together |
-| 4. The image | *Release* on GitHub with the tag `test` | the right to start workflows | login, Memo, how it looks, Hale Center |
-| 5. An installation | `tooling/vm/test-install.sh` | KVM, QEMU, OVMF, a medium | real hardware, the pages of the installer |
+| 4. The image | *Release* on GitHub with the tag `test` | the right to start workflows | what Memo answers, other programs than Hale Center, and whether it looks right: the pictures are there, look at them |
+| 5. An installation | `tooling/vm/test-install.sh`; through the pages `test-pages.sh` | KVM, QEMU, OVMF, a medium | real hardware |
 | 6. An update | 5 with the older image, then `tooling/vm/test-update.sh`; on GitHub [*Try*](#on-github-try) | two images | the signature, unless the image comes from `ghcr.io` |
 | 7. The installed system | `tooling/vm/check-system.sh` inside | a root shell in it | whether it looks right |
 
-Times that are known, from GitHub's machines on 24 December 2026, in minutes: a full run of *Release* 27, *Publish* 2 to 7, *Try* 14 to 21,
-making a medium 4 to 6, an installation (5) 3 to 4, an update with its checks (6) 4. The others were never measured.
+Times that are known, from GitHub's machines on 25 December 2026, in minutes: a full run of *Release* 30 to 40, *Publish* 2 to 7, *Try* 10
+to 15, making a medium 8, an installation (5) 3 to 5, an update with its checks (6) 4. The others were never measured.
 
 ## 1. The part: `make check`
 
@@ -148,9 +146,9 @@ A whole image that reaches nobody, from what is on `main` in every repository, t
 * `-f anyway=true` in place of `main=true` takes the newest tags, with today's packages of Fedora. With neither only new tags are built, and
   when there is none the run is green and has built nothing.
 * What is only on another branch is built on a Colab machine: [building](https://github.com/Hale-Linux/hale/blob/main/docs/building.md).
-* It runs `make check` of every repository that changed, builds everything, runs the tests of Memo and of the image, installs the image into
-  a file, starts it, and lets the published Hale take it as an update. What passes is published as `ghcr.io/hale-linux/hale:test`, signed
-  like every release. The number inside is the one the next release would get.
+* It runs `make check` of every repository that changed, builds everything, runs the tests of Memo and of the image, starts the image, lets
+  the published Hale take it as an update, and uses it as a person does with [*Try*](#on-github-try). What passes is published as
+  `ghcr.io/hale-linux/hale:test`, signed like every release. The number inside is the one the next release would get.
 * When it fails: [troubles.md](troubles.md#a-failed-release-run). More about trials: [releases.md](releases.md#a-trial-with-the-tag-test).
 
 Without publishing, on the build machine: `build-image.sh` runs `image/tests/image.sh` and bootc's own checks. They passed when it says
@@ -225,8 +223,9 @@ offers the large one of the newest medium; that of 0.2.1 lies at the address tha
 
 **The plan** is what the pages of the installer would have asked:
 [contract, chapter 5](https://github.com/Hale-Linux/core/blob/main/CONTRACTS.md#5-installer). Two are ready, `vm/plans/tr.json` and
-`vm/plans/en.json`: the whole disk, the person `deniz` with the password `hale1234`, Memo for later, no apps. For another one make a copy
-outside of the repositories and change what you need:
+`vm/plans/en.json`: the whole disk, the person `deniz` with the password `hale1234`, no apps, and Memo only in the Turkish one, in the mode
+`free`. `beside.json` and `locked.json` are for a place next to another system and for an encrypted disk. For another one make a copy outside
+of the repositories and change what you need:
 
     jq '.apps = ["org.mozilla.firefox"] | .look = "night"' vm/plans/tr.json > ~/.cache/hale/plan.json
 
@@ -310,22 +309,25 @@ checks. With `-a` nobody looks for the update: the computer has to bring it by i
 
 ### On GitHub: *Try*
 
-    gh workflow run try.yml -R Hale-Linux/image -f tag=test           # before a release: the image of the last trial
-    gh workflow run try.yml -R Hale-Linux/image                       # after one; with -f medium=https://… another medium
+The release line does this with every version before anybody has it, and with every trial. By hand:
 
-does the same on GitHub's machines in 15 to 20 minutes, from the large medium of 0.2.1. Nobody else notices anything of it. Each job leaves
-its pictures in an artifact `try-JOB` for 14 days:
+    gh workflow run try.yml -R Hale-Linux/image                       # the published version; with -f medium=https://… from another medium
+    gh workflow run try.yml -R Hale-Linux/image -f tag=test           # the last trial; -f tag=0.2.2 a certain version
+
+It takes 10 to 15 minutes on GitHub's machines, with the large medium of 0.2.1. Nobody else notices anything of it. Medium and computer look at
+that tag, signature included. Each job leaves its pictures in an artifact `try-JOB` for 14 days:
 
 | Job | The medium installs | Then |
 |---|---|---|
-| `update` | what it carries, without internet | the new version is taken in Hale Center |
-| `alone` | the same | nobody looks for it: the computer has to find it, fetch it and tell the person |
-| `newest` | the newest version, with internet | login and checks |
-| `english` | what it carries, without internet, in English | login and checks; left out with `tag=test` |
+| `update` | what it carries, without internet, with Secure Boot | the new version is taken in Hale Center |
+| `alone` | the same | nobody looks for it: the computer has to find it, fetch it and tell the person. It looks 2 minutes after the start here, not 5 to 15 |
+| `newest` | the newest version, with internet, on an old BIOS | login and checks |
+| `pages` | the same through its pages, with the keyboard, Secure Boot, Firefox and Memo | login and checks |
+| `beside` | the same next to a disk that looks like one with Windows | the other system is started from the boot menu, and has to be as it was |
+| `locked` | the same on an encrypted disk | the password is typed at the start |
+| `english` | what it carries, without internet, in English | login and checks; only for the published version |
 
-**With `tag=test`** the new version is the last [trial](releases.md#a-trial-with-the-tag-test): medium and computer look at `hale:test`,
-signature included. Without it, it is the published one, and the release line starts all four after each version. While a medium carries the
-published version, `update` and `alone` have nothing to do and say so.
+While a medium carries the published version, `update` and `alone` have nothing to do and say so. With any other tag that is a failure.
 
 ### Other images
 
@@ -347,8 +349,7 @@ computer follows it from its first start. Hale Center then finds the trial as it
     bash vm/test-install.sh -t test -i ~/.cache/hale/iso/hale-full.iso vm/plans/tr.json -offline
     skopeo inspect docker://ghcr.io/hale-linux/hale:test | jq '.Labels["org.opencontainers.image.version"]'       # the number to wait for
 
-Go on as there: `stop`, `start` with internet, `test-update.sh` with that number. Without `-offline` the medium installs the trial at once,
-as it will do for people when it is published.
+Go on as there, with that number. Without `-offline` the medium installs the trial at once, as it will for people when it is out.
 
 **B and C** take the small medium: only there the `image` of the plan counts. From `source` it is installed, and `target` is the address the
 machine follows afterwards. The new image has to be made after the old one, because Hale takes no older one by itself.
@@ -392,8 +393,7 @@ where `hale-registry` serves an image without a signature, such as the new one o
     vm sh 'printf "[[registry]]\nprefix = \"ghcr.io/hale-linux\"\nlocation = \"10.0.2.2:5000/hale-linux\"\ninsecure = true\n" \
         > /etc/containers/registries.conf.d/50-test.conf; bootc upgrade'        # has to fail, and to speak of a signature
 
-Nobody has tried it in this form; on 24 December 2026 an image without a signature and one signed by a stranger
-[were refused](https://github.com/Hale-Linux/hale/blob/main/docs/updates.md#signing).
+Not tried in this form; an unsigned image and one signed by a stranger [were refused](https://github.com/Hale-Linux/hale/blob/main/docs/updates.md#signing).
 
 ## check-system.sh
 

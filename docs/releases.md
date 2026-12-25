@@ -10,8 +10,9 @@ How a change becomes a version and reaches the computers of people. The installa
 
 **This is a release.** In `image`, the workflow *Clock* finds the tag within ten minutes and starts the workflow *Release*, here called *the
 line*. That one runs the tests of what changed, builds the whole system from the newest tag of every repository, starts it, lets the
-published Hale take it as an update, signs it, and publishes it with a number and notes. Every installed Hale downloads it by itself and
-starts it with the next restart. Nobody is asked again on the way, so push a tag only when the owner has asked for a release.
+published Hale take it as an update, signs it, and uses it as a person does: an old medium installs it, and an installed Hale takes it. Only
+when all of that went well does anybody get it, with a number and notes. Every installed Hale downloads it by itself and starts it with the
+next restart. Nobody is asked again on the way, so push a tag only when the owner has asked for a release.
 
 A commit without a tag reaches nobody. A new ISO is not needed.
 
@@ -67,7 +68,7 @@ something is new; Hale Center makes the row *Renewed* from it. 0.2.1 does not ha
    tools and Plasma: what those would find, nobody finds after you.
 4. It was tested as [testing.md](testing.md#which-test-for-which-change) asks. What people see was looked at, and a change to services,
    `/etc` or the start was tried as an *update*. For several repositories at once, or anything that is built in another way than before:
-   first [a trial](#a-trial-with-the-tag-test) with `main=true`, and *Try* of its result.
+   first [a trial](#a-trial-with-the-tag-test) with `main=true`. *Try* is part of it; look at its pictures.
 5. What it needs in other repositories is pushed too, and gets its tag as well: [repositories.md](repositories.md#what-depends-on-what).
 6. The subjects since the last tag read well, they become the notes:
    `git log --no-merges --format='* %s' "$(git describe --tags --abbrev=0)"..`
@@ -93,9 +94,10 @@ something is new; Hale Center makes the row *Renewed* from it. 0.2.1 does not ha
   takes all that it finds in one look. If it comes in between, the rest becomes a Hale of its own, an hour later. So the new state of each
   repository has to work with the published state of the others: the side that understands both comes first.
 * **Pushed by mistake:** say so at once. `gh run list -R Hale-Linux/image -w release.yml -L 3` shows whether a run builds it already. As
-  long as *Sign and publish* has not begun, take the tag back with `git push origin --delete v0.2.2`, stop the run with
-  `gh run cancel RUN -R Hale-Linux/image`, and close the issue that this writes. After that step it is out: leave the tag, and make
-  [the next version](#a-bad-version-is-out). If it were gone, every later tag would be lower than the published one and not be taken.
+  long as the job `publish` has not begun, take the tag back with `git push origin --delete v0.2.2`, stop the run with
+  `gh run cancel RUN -R Hale-Linux/image`, and close the issue that this writes. After its step *Let the computers have it* it is out: leave
+  the tag, and make [the next version](#a-bad-version-is-out). If it were gone, every later tag would be lower than the published one and
+  not be taken.
 
 ## From the tag to the registry
 
@@ -122,14 +124,18 @@ list and the number are fixed:
 | | *Parts* | `parts.sh`: builds 12 repositories, in two groups to save memory | 5 |
 | | *Test Memo* | `make check` of `memo-package`, with the Memo just built | 0.4 |
 | | *Image* | `build-image.sh`: Fedora's base and packages, the parts, checks, packing | 4.6 |
-| | *Start it* | `release/start.sh`, two virtual machines after each other, see below | 8 |
-| `publish` | *Sign and publish* | `publish-image.sh` checks, signs and sends it as `hale:0.2.2`, which stays; then `45` moves to it | 5 |
+| | *Start it* | `release/start.sh`: the new Hale in a virtual machine, see below | 3 to 6 |
+| *The update from the published Hale* | | `release/start.sh` once more, on a machine of its own | 7 |
+| `sign` | *Sign it and store it* | the only job that sees the key: `publish-image.sh` checks, signs and sends it as `hale:0.2.3`, which no computer follows | 2 |
+| `try` | | calls the workflow *Try* with `hale:0.2.3`, see below | 10 to 15 |
+| `try-again` | | only when that failed: the same on other machines | 10 to 15 |
+| `publish` | *Let the computers have it* | `release/move.sh`: `45` moves to exactly the image that was tried | 0.5 |
 | | *Write it down* | only for `45`: the new `versions.txt` on `main`, and the release with its notes | |
 | | *What a person has to know* | only for `45`: closes the issues that are settled, writes new ones | |
-| `try` | | only for `45`: starts the workflow *Try*, see below | |
-| `failed` | | only for `45`, after a failure: a second try, then an issue | |
+| `failed` | | only for `45`, after a failure: a second run, then an issue | |
 
-*Took* is in minutes, from the trial of 24 December 2026: eight repositories had something new, and the whole run took 27.
+*Took* is in minutes, from runs of 24 and 25 December 2026; GitHub's machines differ by a factor of two. The update, `sign` and `try` run
+beside the tests. A whole run takes 30 to 40, and up to 15 more when the trial needs its second try.
 
 * *Tests of NAME* runs on Ubuntu, as root, with `HALE_LINT=optional`: the QML is not checked and no scene is played. For `image` it is
   `tests/release.sh`. Memo is tested in the job `build`. One failure here stops the publishing.
@@ -137,26 +143,30 @@ list and the number are fixed:
   fit each other, one of them waits, and the rest goes on: [memo.md](memo.md#a-new-memo).
 * *Image* starts from today's `quay.io/fedora/fedora-bootc:45` with today's packages, and ends with `image/tests/image.sh` and
   `bootc container lint`.
-* *Start it*, first round: the new Hale is installed into a file and started. The login screen has to come within 200 seconds; `haled`, the
-  login, the network and the firewall have to run; **no service at all may have failed**; and the hourly look for updates has to work, by
-  which it gets its own next version. Second round: the published Hale is installed, takes the new one as an update, restarts, and has to
-  pass the same without that last point.
-* *Sign and publish* refuses an image without Hale's public key or one of its main programs. Computers follow
-  `ghcr.io/hale-linux/hale:45`. Nobody is asked: the environment `release`, which holds the key, only demands that the run belongs to the
-  branch `main`.
+* *Start it*: the new Hale is installed into a file and started. The login screen has to come within 200 seconds; `haled`, the login, the
+  network and the firewall have to run; **no service at all may have failed**; and the hourly look for updates has to work, by which it gets
+  its own next version.
+* **The update from the published Hale**, beside it on another machine: the published Hale is installed, takes the new one as an update,
+  restarts, and has to pass the same without that last point.
+* *Sign it and store it* refuses an image without Hale's public key or one of its main programs. It begins as soon as the image has started
+  once. Nobody is asked: the environment `release`, which holds the key, only demands that the run belongs to the branch `main`.
+* **`try`** uses the stored image as a person does: [what it does](testing.md#on-github-try). A machine can be slow and a download can break
+  off, so a failure counts only when it comes twice. The pictures are in `try-NAME`, those of the second try in `try-NAME-again`.
+* **`publish`** runs only when the tests, the update and one of the two trials have passed. It moves `45`, which computers follow, to the
+  image that was tried, and refuses when this or a newer Hale is out or another run has taken the number. It needs no key. Afterwards
+  nothing is tried again, because it is the same image.
 * When Fedora has not made its base anew for 30 days, an issue says *Fedora 45 has come to its end*:
   [move to a new Fedora](changes-system.md#move-to-a-new-fedora).
 
 **What counts from where.** From `main` of `image`, at once and without a tag: the workflows, `release/`, `signing/`, and a `VERSION` that
 was raised. From the newest *tag*: everything else in `image` (packages, `rootfs`, `build`, `tests/image.sh`) and all other repositories,
 also `tooling/colab`. So a repair of a build script needs a tag in `tooling`, and this tag is a release too. (*Publish* and *Try* are
-different: they take `tooling` from `main`, so a repair in `tooling/vm` needs none.)
+different: they take `tooling` from `main`, so a repair in `tooling/vm` needs none. But a mistake there stops every Hale, because the line
+uses *Try*.)
 
-**What the line does not do.** It does not ask whether a tag lies on `main`. Before a version is out, nobody logs in, opens a program or
-looks at the screen. The update is tried from the published version only, and by `bootc` from a second disk: without Hale Center, `haled`
-and the signature. **Afterwards**, when computers have it already, the workflow [*Try*](testing.md#on-github-try) does that part with the
-medium of 0.2.1, as a person would: it takes the update in Hale Center, waits for it to come by itself, and installs with and without
-internet. To have it before, make [a trial](#a-trial-with-the-tag-test) first.
+**What the line does not do.** It does not ask whether a tag lies on `main`. It tries the update from the published version and from 0.2.1,
+not from those in between. Hale Center is the only program that it opens; Memo is started, but nobody talks to it. Nobody looks at the
+pictures of a run that went well: `gh run download RUN -R Hale-Linux/image -n try-update -D shots`.
 
 ## On a computer
 
@@ -169,7 +179,7 @@ is usually more than the program that changed.
 To have it at once: Hale Center, *Updates*, *Look for an update*, then *Download*. Now a person asks, so the approval screen comes; in the
 usual mode one holds Enter there. Then *Restart*. In a terminal: `hale status`, `hale update`.
 
-From the push of the tag to an update that is ready: up to 10 minutes for the clock, about 30 for the run, up to 70 for the computer.
+From the push of the tag to an update that is ready: up to 10 minutes for the clock, 30 to 40 for the run, up to 70 for the computer.
 
 ## Watching it
 
@@ -177,6 +187,7 @@ From the push of the tag to an update that is ready: up to 10 minutes for the cl
     gh run watch RUN -R Hale-Linux/image                          # RUN is the long number in the list
     gh run view RUN -R Hale-Linux/image --log-failed | tail -60
     gh run download RUN -R Hale-Linux/image -n logs -D logs       # part-NAME.log, packages.log, start.log and so on; kept for 7 days
+    gh run download RUN -R Hale-Linux/image -n try-update -D shots   # pictures of the trial; kept for 14 days
     gh issue list -R Hale-Linux/image
     gh release view -R Hale-Linux/image                           # the newest Hale and its notes
 
@@ -193,22 +204,23 @@ next Hale. Runs that a person starts wait for each other: one works, one more ca
 
 ## When a run fails
 
-Before *Sign and publish* nothing has changed for anybody, and the number is free again. **A run for `45` that failed is tried once more by
-itself**, from the beginning, because most failures are a download that broke. When the second one fails too, or when a run was stopped or
-ran out of time, an issue opens in `image`. It names the reason or the run, and the owner gets a message from GitHub. The word in brackets
-stands for this exact list of tags: while the issue is open, the line does not try the list again.
+Before *Let the computers have it* nothing has changed for anybody, and the number is free again; the next attempt takes over the image that
+lies under it. **A trial that failed is repeated at once, in the same run. Everything else that fails gets a second run by itself**, from
+the beginning, because most failures are a download that broke. When it fails again, or when a run was stopped or ran out of time, an issue
+opens in `image`. It names what did not work and the run, and the owner gets a message from GitHub. The word in brackets stands for this
+exact list of tags: while the issue is open, the line does not try the list again. A run whose first trial failed and whose second passed
+stays red in the list although that Hale is out.
 
 | Title of the issue | What it means | Way out |
 |---|---|---|
-| *Hale 0.2.2 was not published (1a2b3c4d5e6f)* | nothing reached anybody | one of the three below |
-| *Hale 0.2.2 is out, but it is not written down (…)* | everybody gets it; *Write it down* failed | repeat the job within a day: that closes the issue too. Closed before, the same is built again under the next number |
+| *Hale 0.2.2 was not published (1a2b3c4d5e6f)* | nothing reached anybody; the text names what did not work, and after a trial the pictures are in `try-…-again` | one of the three below |
+| *Hale 0.2.2 is out, but it is not written down (…)* | everybody gets it; *Write it down* failed | repeat the job within a week: that closes the issue too. Closed before, the same is built again under the next number |
 | *Memo v5.4.0 does not fit Hale's changes v0.2.1; Memo waits* (*the changes wait*, *both wait*) | the rest goes on without what waits | [memo.md](memo.md#fit-the-patches-to-a-new-memo) |
-| *An old medium and the newest Hale do not go together* | *Try* failed twice; the version is out | its pictures, then a new version |
 | *A tag is lower than the published one* | a published tag was deleted, and that repository is stuck | a higher tag, or the right line in `versions.txt` when the tag was a mistake; then close it |
 | *The clock cannot look for new tags* | GitHub or a repository does not answer. It goes on trying | close it when *Clock* is green again |
 
 The first two are closed by the next Hale that comes out (the first not by one that was made for Fedora's repairs only), the third when both
-are in a published Hale, the fourth by the next *Try* that works. A run with `test` gets neither a second try nor an issue.
+are in a published Hale. A run with `test` gets no second run and no issue; its trial is repeated like every other.
 
 Which step failed, what its words mean, and where the repair belongs: [troubles.md](troubles.md#a-failed-release-run). Then:
 
@@ -217,9 +229,10 @@ Which step failed, what its words mean, and where the repair belongs: [troubles.
   elsewhere. When a repair takes longer, take that tag away, with the owner's word: `git push origin --delete v0.2.2`.
 * **Closing the issue** (`gh issue close ISSUE -R Hale-Linux/image`), when the cause was outside or the repair needed no tag. The next look
   builds the same tags again from the beginning, with the workflow as it is on `main` then.
-* **Repeating the job**, when only `publish` failed: `gh run rerun RUN --failed -R Hale-Linux/image`. The finished image is kept for one day
-  only. A repeated run uses the workflow of its first try, so a repair of the workflow does not count. When a newer Hale is out by then, it
-  refuses.
+* **Repeating the job**, when only `publish` failed: `gh run rerun RUN --failed -R Hale-Linux/image`, within a week. The image lies in the
+  registry, and the notes are kept that long. For `update` and `sign` the finished image is needed, and that is kept for one day only. A first
+  trial that had failed is repeated too. A repeated run uses the workflow of its first try, so a repair of the workflow does not count. When
+  this or a newer Hale is out by then, or another run has taken the number, it refuses.
 
 **While *Clock* is held,** neither a new tag nor a closed issue starts anything: [start the line](#start-the-line-now) yourself, with the
 owner's word.
@@ -244,13 +257,14 @@ made better afterwards with `gh release edit 0.2.2 -R Hale-Linux/image --notes-f
     gh workflow run release.yml -R Hale-Linux/image -f tag=test -f main=true      # what is on main in every repository, tagged or not
     gh workflow run release.yml -R Hale-Linux/image -f tag=test -f anyway=true    # the newest tags, with today's Fedora
 
-Everything runs as for a release, but the image goes to `ghcr.io/hale-linux/hale:test`, which no computer follows. Nothing is written down,
-there is no release, no second try and no issue. **The first one is how to see before tagging whether the main branches go together.** It
-takes Memo at its newest tag. What is only on another branch is tried on a Colab machine: [testing.md](testing.md#4-the-image). `test` is
-also what the workflow takes when no tag is given, and `main` with the tag `45` is refused.
+Everything runs as for a release, *Try* included: the image is stored as `hale:test-new`, used there as a person does, and when that went
+well `hale:test` moves to it. No computer follows either. Nothing is written down, there is no release, no second run and no issue. **The
+first one is how to see before tagging whether the main branches go together.** It takes Memo at its newest tag. What is only on another
+branch is tried on a Colab machine: [testing.md](testing.md#4-the-image). `test` is also what the workflow takes when no tag is given, and
+`main` with the tag `45` is refused.
 
-While a trial runs, the clock waits: a tag that is pushed now is built afterwards. When it has gone through, take its result as a person
-would, with login, Hale Center, approval and signature. That takes 15 to 20 minutes and leaves a picture of each step:
+While a trial runs, the clock waits: a tag that is pushed now is built afterwards. When it has gone through, **look at the pictures**:
+`gh run download RUN -R Hale-Linux/image -n try-update -D shots`. To use its result once more, 10 to 15 minutes:
 
     gh workflow run try.yml -R Hale-Linux/image -f tag=test
 
@@ -298,8 +312,9 @@ Only when GitHub cannot build and the release cannot wait. 0.2 and 0.2.1 came ou
        tar -C OCI-FOLDER --sort=name --mtime=@0 --owner=0 --group=0 -cf hale-oci.tar . && sha256sum hale-oci.tar
        gh workflow run publish.yml -R Hale-Linux/image -f release=0.2.2 -f sha256=SUM -f address=https://… -f tag=45
 
-   To try the way itself, leave the `45` out: then both take `test`, which reaches nobody. The script wants a name such as `0.2.2-test` for
-   that; delete that release afterwards.
+   **This way has no trial of its own.** Send the image with `test` in place of `45` first, run *Try* with `tag=test`, and only then send it
+   with `45`. The pieces in the release are deleted after each run, so they are sent twice; a file given with `address` stays. For `test` the
+   script wants a name such as `0.2.2-test`; delete that release afterwards.
 
 4. `gh run list -R Hale-Linux/image -w publish.yml`. The log of *Sign and publish* ends with `published sha256:… with 1 signature(s)`. If it
    fails, the computers have nothing new: repair and repeat, or take the commit of step 1 back.
@@ -402,7 +417,7 @@ themselves. `VERSION` is two or three plain numbers in quotes; anything else sto
 **The tag of `image` alone brings only what is in `image`.** What else is on `main` and shall be part of 0.3 needs its tag too, set together
 with this one: `release/newest.sh --main release/versions.txt` lists it. So ask the owner two things in one message: whether all of that
 goes out, and whether what is on `wip` shall be part of it (it is [not finished](../HANDOFF.md#wip-widgets-and-free-shapes)). Then comes a
-trial of `main`, *Try* of its result, and all tags in one go.
+trial of `main`, a look at its pictures, and all tags in one go.
 
 What else names the version: `README.md` and `tr/README.md` in `hale`, and [HANDOFF.md](../HANDOFF.md). The website needs nothing: its pages
 ask GitHub for the newest release and show its number (`assets/version.js`). What stands in its `release.go` belongs to the medium, and the
@@ -414,7 +429,7 @@ its own.
 * Push a tag, start *Release* or *Publish* with `45`, or touch the registry without the owner's word.
 * Move a tag that was pushed, delete one that is published, or delete a release with a plain number: the line counts from them.
 * Change `versions.txt` on `main` to try something. What stands there is built into the next Hale, tag or not.
-* Take out the tests, *Start it* or a check in `publish-image.sh` to get something through.
+* Take out the tests, *Start it*, the trial or a check in `publish-image.sh` to get something through.
 * Publish an image without a signature, or tell anybody to switch the check off.
 * Delete `45`, a name like `0.2.2`, or anything called `sha256-….sig` in the registry. Without its signature no computer accepts an image.
 * Tag or build a release from `wip`.

@@ -19,8 +19,9 @@ The code on `main` is right. If this guide says something else, the guide is wro
    there first. If it is not there, ask or propose; do not make up a second way.
 3. **Do only what was asked.** No extra features, no rewriting on the side, no new documents. If you notice something else, report it.
 4. **"It builds" is not "it works", and nobody checks after you.** There is no review, and a push starts no tests. Only when there is a tag
-   does the release line run `make check` of the repository, build the system, start it and try it as an update. Then it is late: a fault
-   holds up everybody's release. It does not look at the QML, and nobody logs in or sees the screen. So testing is your work, and so is
+   does the release line run `make check` of the repository, build the system, start it, try it as an update, and use it once as a person
+   does, up to Hale Center. Then it is late: a fault holds up everybody's release. It does not look at the QML, opens no other program, and
+   nobody looks at its pictures. So testing is your work, and so is
    looking at what can be seen, and saying what you did not test.
 5. **A new medium is almost never needed.** Old ones install the newest Hale. See [docs/iso.md](docs/iso.md).
 6. **A shared part is not shared by itself.** `tokens.json` and the toolkit `ui` are *copied or pinned* in other repositories; a change
