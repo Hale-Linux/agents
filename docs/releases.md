@@ -404,12 +404,10 @@ with this one: `release/newest.sh --main release/versions.txt` lists it. So ask 
 goes out, and whether what is on `wip` shall be part of it (it is [not finished](../HANDOFF.md#wip-widgets-and-free-shapes)). Then comes a
 trial of `main`, *Try* of its result, and all tags in one go.
 
-What else names the version: `README.md` and `tr/README.md` in `hale`, `Version` and `Stage` (*beta*) in `release.go` of the website, and
-[HANDOFF.md](../HANDOFF.md). The word *beta* goes only when the owner says so. A new medium is a question of its own.
-
-`Version` stands on the website beside the button for the download, with the size and the sum of the medium. As long as `Download` is empty
-there is no button, and it can be raised with the release. Once a medium is offered, raising it alone would call the file of an older medium
-*Version 0.3*. Whether the page then names the newest Hale or the medium is not decided: ask.
+What else names the version: `README.md` and `tr/README.md` in `hale`, and [HANDOFF.md](../HANDOFF.md). The website needs nothing: its pages
+ask GitHub for the newest release and show its number (`assets/version.js`). What stands in its `release.go` belongs to the medium, and the
+page names that file beside the sum. The word *beta* is `Stage` there; it goes only when the owner says so. A new medium is a question of
+its own.
 
 ## Never
 

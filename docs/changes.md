@@ -291,7 +291,8 @@ once in `apps`, as `"com.google.Chrome": {"name": "Chrome"}`:
 
 Repository `hale-linux.github.io`. **A push to `main` is public about a minute later**, without a tag. Sentences and questions of the front
 page are in `content.go`; the pages in `templates/` (`home.html`, `document.html`, `lost.html`, and `parts.html` with head and foot); looks
-in `assets/site.css` and `assets/home.css`; version, address, size and sum of the medium in `release.go`, only with the owner.
+in `assets/site.css` and `assets/home.css`; version, address, size and sum of the medium in `release.go`, only with the owner. The number
+of the newest Hale comes by itself (`assets/version.js`).
 
 `go test .` follows every link and heading, `go run .` writes `build/`. Both want `../hale`; elsewhere `HALE_DOCS=FOLDER go test .` and
 `go run . -docs FOLDER`. Look at `build/` in a browser, 390, 820 and 1440 pixels wide. The run:

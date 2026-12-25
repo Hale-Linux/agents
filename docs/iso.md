@@ -258,7 +258,7 @@ Only with the owner's word, and by the owner where keys are needed.
    `curl -fL -o check.iso https://ADDRESS/hale-0.2.2.iso && sha256sum check.iso`
 3. The website: `release.go` in the repository `hale-linux.github.io`. All pages take it from there.
 
-       Version:  "0.2.2",                                      // as people see it; Stage stays "beta" until the owner says otherwise
+       Version:  "0.2.2",                                      // shown until GitHub has named the newest one; Stage stays "beta" until the owner says otherwise
        Download: "https://ADDRESS/hale-0.2.2.iso",             // the button Download Hale appears as soon as this is not empty
        Own:      "",                                           // the same file under a second address; the page takes it when it answers
        Size:     words{"1,97 GB", "1.97 GB"},                  // Turkish and English; a GB is 1,000,000,000 bytes
