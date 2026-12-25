@@ -145,7 +145,7 @@ new version and lays over it each file that differs between this computer's `/et
 | kernel arguments, `/usr/lib/bootc/kargs.d/10-hale.toml` | yes | bootc adds and removes the difference |
 | the boot menu, `boot/grub/hale.cfg` and its looks | yes | `hale-boot-good.service` copies them to `/boot/grub2` |
 | `boot/grub/05_hale.cfg`, `boot/grub/30_uefi-firmware.cfg` | **no** | they went into `grub.cfg` once, while installing |
-| the loader itself, shim and GRUB | yes | Fedora's `bootloader-update.service`, at the start; tried with a shim that only bootupd's notes called older. It renews `EFI/BOOT` as well, also where that belongs to another system |
+| the loader itself, shim and GRUB | yes | Fedora's `bootloader-update.service`, at the start; tried with a shim that only bootupd's notes called older. On an EFI partition that Hale shares with another system it replaces `EFI/BOOT` as well: [open point 5](../HANDOFF.md#open) |
 | something in `/var` of the image | **no** | `/var` is filled once, while installing |
 | a new package of Fedora, `image/packages/*.txt` | yes | its accounts and its folders in `/var` as in (3) |
 | a rule in `/usr/lib/tmpfiles.d` | yes | it is read at each start; but see (2) |
