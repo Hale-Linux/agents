@@ -197,8 +197,9 @@ new version and lays over it each file that differs between this computer's `/et
 4. **Something in a home folder**: never from an update, never as root. Only at login, as the person, and only what Hale wrote itself:
    * `hale-design refresh` knows what it wrote. A value that somebody has changed since then is not its own any more.
    * `hale-mood looks`: see (4).
-   * `hale-mood instructions`: see (5). It carries out an instruction of ours as well: a file in `/usr/share/kconf_update` with an Id that
-     nobody has seen yet, and `ScriptArguments=` before `Script=`. A correction needs a new Id.
+   * `hale-mood instructions`: see (5). It carries out an instruction of ours as well: a file in `/usr/share/kconf_update` that begins with
+     `Version=6`, with an Id that nobody has seen yet, and `ScriptArguments=` before `Script=`. Without `Version=6` KDE passes over it in
+     silence, and it counts as done. A correction needs a new Id. A new account never gets it, so what it sets has to be in the defaults too.
    * `hale-field --mend` puts back missing parts of the strip. Whoever arranged a desktop without the strip keeps it.
    * Plasma runs each script in `/usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/` once per person (`hale-desktop.js` is
      ours). **A change of the layout for people who are there needs a script with a new name.**
