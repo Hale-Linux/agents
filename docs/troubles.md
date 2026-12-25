@@ -340,7 +340,7 @@ Then the system itself. An administrator reads the journal of the system without
 while the ring is there, and on again: after a start that was cut off the menu comes by itself.
 
 **After a session in another system** the menu of 0.2.1 and 0.2.2 says *Son açılış yarım kaldı* (*The last start did not finish*), although
-nothing is wrong. Hale starts by itself after a few seconds. The first version with a newer `boot` than v0.2.2 no longer says it.
+nothing is wrong. Hale starts by itself after a few seconds. 0.2.3 no longer says it.
 
 **This computer, or everybody?** The pictures of the last trial show the desktop in a virtual machine:
 `gh run list -R Hale-Linux/image -w release.yml -L 3`, then `gh run download RUN -R Hale-Linux/image -n try-update -D shots`. When all is well

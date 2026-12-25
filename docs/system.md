@@ -34,7 +34,7 @@ defaults and Memo are in it. No package is updated alone: a computer downloads t
 * **Each part has layers of its own**, and so has `image/rootfs`: one for every file from 4 MiB on, one for all the others together. Fedora's
   packages are up to 200 more. A computer fetches the layers that it does not have, so for one changed file the whole layer that it is in
   (the log of the build names the sizes). Every release takes Fedora's packages as they are on that day, so an update is usually larger than
-  what you changed: that from 0.2.2 to the version after it was 134 MB, 40 of them from Fedora.
+  what you changed. From 0.2.2 to 0.2.3 it was 149 MB, because every large file got its layer then.
 * `/usr` cannot be changed on a running computer. A repair goes through a repository, never onto a computer. After 0.2.1 `rpm-ostree
   install` is locked as well (`/etc/rpm-ostreed.conf`): with a package added that way, bootc refuses every new version.
 * Two versions are on the disk: the one that runs and the one before. While a new one waits for the restart there are three.
@@ -73,7 +73,7 @@ Not in the image:
 * What was not built after the present version is never installed by itself, and neither is what somebody took back or went back from.
 * **The person is told once for each version** by `hale-session` in the name of Hale Center, "The system update is ready", also at the login
   when it got ready before (up to 0.2.1 only while somebody was logged in). A click on the message opens the page Updates, its button
-  *Restart* opens Plasma's question before a restart, and Hale Center when there is no such question to be had. The button came after 0.2.2.
+  *Restart* opens Plasma's question before a restart, and Hale Center when there is no such question to be had. The button came with 0.2.3.
   Hale Center always shows the update, with *Restart* on the pages Status and Updates and *Cancel* on Updates. The strip says nothing.
 * A newer version takes the place of one that waits. **Versions in between are skipped**: a computer can come from any older version.
   **Everybody gets a version at once**: there is no group that tries it first.

@@ -10,9 +10,9 @@ and in the [releases](https://github.com/Hale-Linux/image/releases).
 
 | | |
 |---|---|
-| Version | **0.2.2 beta**, out since 25 December 2026, made of [versions.txt](https://github.com/Hale-Linux/image/blob/main/release/versions.txt) |
+| Version | **0.2.3 beta**, out since 25 December 2026, made of [versions.txt](https://github.com/Hale-Linux/image/blob/main/release/versions.txt) |
 | Channel | `ghcr.io/hale-linux/hale:45` for every computer; `hale:test` for nobody, the last trial |
-| How it gets out | through the release line in `image`; its clock runs, so **a tag is a release**. 0.2.2 was the first that came out of it |
+| How it gets out | through the release line in `image`; its clock runs, so **a tag is a release**. 0.2.3 is the first that was tried by the line before anybody had it |
 | Base | Fedora bootc 45, Plasma 6.8 |
 | Memo | 5.3.1 |
 | Tags | every repository but `agents` and the website has version tags, the first is `v0.2.1`; tags such as `0.2` in `image` are the numbers of Hale itself |

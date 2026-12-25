@@ -309,7 +309,7 @@ case is an older large medium and the published version:
 It passed when it ends with `all checks passed`. **Look at the pictures in `shots` as well**, one for each step. `waited in vain for …`
 names what did not come, and the last picture shows the screen at that moment. If the wanted version runs already, it says so and only
 checks. With `-a` nobody looks for the update: the computer has to bring it by itself, and the script waits for that for half an hour. When
-the message about it has a button, as it does after 0.2.2, that is clicked; otherwise the restart comes from Hale Center.
+the message about it has a button, as it does since 0.2.3, that is clicked; otherwise the restart comes from Hale Center.
 
 ### On GitHub: *Try*
 
