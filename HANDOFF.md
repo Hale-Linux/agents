@@ -112,6 +112,9 @@ The heaviest first. Each point ends with what has to be true before it is delete
    puts it back when it is not Hale's, and the trial `beside` has seen it.*
 6. **Chapter 5 of the contract does not name `mark`**, by which the engine knows the disk that a person chose. *Done when it says what the
    README of `installer` says.*
+7. **Two small ones in `ui`.** `hale-auth-spare.service` has no limit for its restarts: without a display it starts again every 3 seconds.
+   And a language that somebody writes into `/etc/locale.conf` by hand in single quotes counts as English for the login and the approval
+   screen. *Done when each has its repair and a test.*
 
 ## Only the owner can do
 
