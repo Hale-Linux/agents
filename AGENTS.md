@@ -242,7 +242,7 @@ The owner can decide otherwise at any time. Say once what speaks against it, do 
 | the contract | `CONTRACTS.md` in `core`: what the parts agreed on |
 | part | a repository whose `make install` goes into the system; `image/parts.txt` lists them in order |
 | image | the whole system in one piece, like a container image. A computer starts from it and replaces it as a whole |
-| layer | a slice of the image. Each part has its own, so that a small change is a small download |
+| layer | a slice of the image. Each part has its own, and so has every large file, so that a small change is a small download |
 | channel | the name under which images are published: `hale:45` for everybody, `hale:test` for nobody |
 | release line | the workflows *Clock* and *Release* in `image`: they find new tags and make an update of them, by themselves |
 | medium | the file one installs from, `hale.iso` or `hale-full.iso`. The first fetches the system, the second carries it |

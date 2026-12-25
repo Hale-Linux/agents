@@ -31,9 +31,10 @@ defaults and Memo are in it. No package is updated alone: a computer downloads t
 * A **part** is a repository named in `image/parts.txt`, in the order in which they are laid over each other. What counts is what its
   `make install` puts into an empty folder: below `/usr` and `/etc` only, all of it owned by root. A file with extended attributes
   (`setcap`) stops the build. `image/rootfs` comes after the parts and wins over them.
-* **Each part is a layer of its own**, and so is `image/rootfs`; Fedora's packages are up to 200 more. A computer fetches the layers that it
-  does not have: for one changed file the whole layer of its part (the log of the build names the sizes). Every release takes Fedora's
-  packages as they are on that day, so an update is usually larger than what you changed.
+* **Each part has layers of its own**, and so has `image/rootfs`: one for every file from 4 MiB on, one for all the others together. Fedora's
+  packages are up to 200 more. A computer fetches the layers that it does not have, so for one changed file the whole layer that it is in
+  (the log of the build names the sizes). Every release takes Fedora's packages as they are on that day, so an update is usually larger than
+  what you changed: that from 0.2.2 to the version after it was 134 MB, 40 of them from Fedora.
 * `/usr` cannot be changed on a running computer. A repair goes through a repository, never onto a computer. After 0.2.1 `rpm-ostree
   install` is locked as well (`/etc/rpm-ostreed.conf`): with a package added that way, bootc refuses every new version.
 * Two versions are on the disk: the one that runs and the one before. While a new one waits for the restart there are three.
