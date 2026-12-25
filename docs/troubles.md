@@ -257,13 +257,14 @@ How an update comes by itself: [system.md](system.md#how-an-update-happens). Loo
 |---|---|
 | nothing happens after a release | wait an hour, or *Look for an update* in Hale Center, or `hale update` |
 | `not now: updates are only made when somebody asks for them` | `/etc/hale/policy.json` has `"updates": "off"`. Somebody wanted that |
-| `not now: the battery is low`, `no internet`, `the internet connection costs by the byte` | it tries again by itself. A person can ask for it all the same |
+| `not now: no internet` | it tries again by itself |
+| `there is a new version, but not now: …`; up to 0.2.1 `not now: …` | the battery is low, or the connection costs by the byte. It tries again by itself; *Download* in Hale Center brings it all the same |
 | *Version X was not wanted and is not installed on its own.* | somebody went back from it. `hale update` brings it all the same; the next version comes by itself again. Not on 0.2 and 0.2.1: [step 5](#a-computer-that-does-not-start) |
 | *Version X on the server is not newer than the present one …*, *The server only has an older version* | the published image was made before the running one. That is what an attack looks like too: find out who published it |
 | *There is not enough free space.* | an update needs room for all parts that changed. Make some, for example with *Free Up Space*, and empty the trash |
 | *The signature of the file could not be verified.* | [the signature](#publishing-and-the-signature) |
 | *No answer came from the update server.*, *The server cannot be reached.* | the network, or GitHub: try again later |
-| *This computer was not installed with Hale’s update system.* | it was, and then somebody added packages with `rpm-ostree`. That works up to 0.2.1 and ends the updates: `sudo rpm-ostree reset`, restart, and take apps from Flathub and tools with `distrobox` instead. Or it does not run from an image at all, such as in a container |
+| *Packages were added to the system itself, so it cannot be updated. …*; up to 0.2.1 *This computer was not installed with Hale’s update system.* | somebody added packages with `rpm-ostree`. That works up to 0.2.1 and ends the updates: `sudo rpm-ostree reset`, restart, and take apps from Flathub and tools with `distrobox` instead. The second sentence comes also where Hale does not run from an image at all, such as in a container |
 | *Another version has come to the server in the meantime …* | a new one was published while it asked. Ask again. If it comes each time, somebody went back on 0.2 or 0.2.1: [step 5](#a-computer-that-does-not-start) |
 | *The update could not be prepared. The current version is untouched.* | `journalctl -b -u haled -u 'hale-job-*'` |
 | the version is new, but a setting is not | the person had changed it, or the file lies in `/etc` or in the home folder: [what arrives and what does not](system.md#what-reaches-computers-that-already-have-hale) |

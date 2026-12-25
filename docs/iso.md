@@ -18,9 +18,9 @@ A small system on a USB stick that puts Hale on a disk. It is needed once per co
 
 * **The website offers no medium yet.** It shows *Read how to install* in place of a button, because `Download` in its `release.go` is
   empty. `Size` and `Sum` there belong to a large medium of 0.2.1 that is made already.
-* The place for downloads is a storage of the owner; that medium lies there, for tests. Its public address of the kind `*.r2.dev` is blocked
-  by internet providers in Turkey, so the download needs an address on a domain of its own as well. **There is none yet.** Ask the owner; do
-  not take one yourself.
+* The place for downloads is a storage of the owner; that medium lies there, for tests. Its public address of the kind `*.r2.dev` is cut
+  now and then on lines in Turkey (4 of 12 connections on 25 December), so the download needs an address on a domain of its own as well.
+  **There is none yet.** Ask the owner; do not take one yourself.
 * The media of 0.2 and 0.2.1 were made without the part `memo-package-medium`. On them nobody can sign in to a subscription for Memo during
   the installation: the page is there and fails at once. After the first login it works. Since then `build-iso.sh` and `iso.sh` refuse such
   a medium, and the installer promises only what its medium can do.

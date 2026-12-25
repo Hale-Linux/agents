@@ -57,14 +57,15 @@ Not in the image:
 |---|---|---|
 | 1 | `hale-update.timer` | 5 to 15 minutes after the start, then about an hour after each round. Time asleep does not count |
 | 2 | `hale-update.service` | runs `/usr/bin/hale _prepare` as root |
-| 3 | `hale _prepare` | is now a good moment? If not, it writes `not now: …` and ends well |
-| 4 | `haled`, `bootc_check` | `bootc upgrade --check` fetches a description only. Nothing new: the end, no line in the history |
+| 3 | `hale _prepare` | may it look? If not, it writes `not now: …` and ends well |
+| 4 | `haled`, `bootc_check` | `bootc upgrade --check` fetches a description only, some 50 kB. Nothing new: the end, no line in the history. A new one, but no good moment to download it: `there is a new version, but not now: …`, and Hale Center offers it |
 | 5 | `haled`, `bootc_upgrade` | `bootc upgrade --download-only` in a unit `hale-job-bootc-upgrade-….service`, with the lowest priority |
 | 6 | `haled` | is it the announced digest (fingerprint)? Then `bootc upgrade --from-downloaded`: *staged*, it waits for a restart |
 | 7 | the person | restarts when they like. Nothing restarts a computer by itself, and until then nothing has changed |
 
-* **Not a good moment**: `updates` is `off`, `/etc/hale/policy.json` is damaged, the battery is discharging and below 50 %, no internet, or
-  one that costs by the byte (metered, says NetworkManager). If the server does not answer, the next round tries again.
+* **It does not look** when `updates` is `off`, `/etc/hale/policy.json` is damaged, or there is no internet. **It looks, but downloads
+  nothing by itself** while the connection costs by the byte (metered, says NetworkManager), or while the battery is discharging and below
+  50 %; 0.2 and 0.2.1 do not even look then. If the server does not answer, the next round tries again.
 * **No approval is asked for this, in no mode.** Root asks, and nobody is there to answer (`decide` in `core/internal/engine/job.go`). What
   protects the computer is the signature: `/usr/share/containers/policy.json` refuses everything from `ghcr.io/hale-linux` that was not
   signed with the key of `/usr/share/pki/containers/hale.pub`.
