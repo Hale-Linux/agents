@@ -144,7 +144,8 @@ Only what is special. The targets above are not repeated.
 
 - **Folders:** `tools/` Go programs that write colour schemes, styles and GTK colours from the tokens; `lookandfeel/` night (`gece`), day
   (`gunduz`) and the start picture; `shell/` lock screen and logout; `switcher/` Alt+Tab; `defaults/xdg` settings of KDE programs;
-  `defaults/skel` new home folders; `cmd/hale-mood` tells terminal and GTK programs about day and night.
+  `defaults/skel` new home folders; `cmd/hale-mood` tells terminal and GTK programs about day and night, and takes to people who have
+  settings already what an update changes: values of the looks, KDE's list of applications, KDE's instructions.
 - **Installs:** `/usr/share/hale/xdg`, `/etc/skel`, colour schemes, look-and-feel packages, Plasma style, `/usr/libexec/hale/hale-mood` with
   its units, and `/usr/lib/environment.d/60-hale.conf`, which puts `/usr/share/hale/xdg` into the search path.
 - **Commands:** `make generate` is the first half of `make build`: settings and colours. `HALE_TREE=TREE make check` also asks whether a
@@ -421,7 +422,8 @@ with the copy, `make check`, commit. In `boot` and `design` a test notices each 
 - **Shape of the ring, and the sky:** `brand/ring`, `theme/shell/contents/hale/ring.js`, `desktop/module/RingPath.js`; `brand/sky`,
   `ui/crates/hale-ui/src/sky.rs`, the shaders in `desktop`. Ui's tests know some pixels of brand's sky.
 - **Services that are switched on:** the two presets in `image/rootfs/usr/lib/systemd/`, and the units that the parts install.
-  `image/tests/image.sh` fails when one is missing. `desktop` (`hale-strip.service`) and `boot` link their units themselves.
+  `image/tests/image.sh` fails when one is missing. `desktop` (`hale-strip.service`), `theme` (`hale-flatpak.service`,
+  `hale-instructions.service`) and `boot` link their units themselves.
 - **The menu of the medium:** `--class` in `iso/grub/grub.cfg` and `Medium` in `boot/internal/words/words.go`; `calm` in the same `grub.cfg`
   and the kernel arguments that `tooling/vm/test-install.sh` looks for (it stops with "other kernel arguments than expected").
 - **The parts:** `image/parts.txt`, `image/release/versions.txt`, the step *Parts* in `release.yml`, `README.md` and `docs/building.md` of

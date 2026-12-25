@@ -200,7 +200,9 @@ Nearly all words are pictures, because neither fonts nor languages are there so 
 ## Move to a new Fedora
 
 **A new Plasma, or anything else, inside the same Fedora** comes by itself with the next release, and nothing warns you. After a large step
-go through step 4 below. **A new Fedora** is a project of its own, with the owner. Work on branches and build on Google Colab, because a
+go through step 4 below. What it changes in the settings that people have is carried out at their next login
+([note 5](system.md#what-reaches-computers-that-already-have-hale)). To see that before, compare the Ids of both images:
+`diff <(cd OLD/usr/share/kconf_update && grep ^Id= *.upd) <(cd NEW/usr/share/kconf_update && grep ^Id= *.upd)`. **A new Fedora** is a project of its own, with the owner. Work on branches and build on Google Colab, because a
 trial on GitHub knows only `main` and tags. On that machine fetch the branches in the step
 [Prepare it](https://github.com/Hale-Linux/hale/blob/main/docs/building.md#1-prepare-it), with `git clone -b BRANCH …`, also of `tooling`,
 which names the base. How the image becomes an update on a test machine: [way B](testing.md#other-images).

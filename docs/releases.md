@@ -171,10 +171,11 @@ pictures of a run that went well: `gh run download RUN -R Hale-Linux/image -n tr
 ## On a computer
 
 Each computer looks 5 to 15 minutes after its start and then about every hour. It downloads the layers that changed, with low priority, and
-puts the new version beside the running one. **Nobody is asked.** The person gets one notification, *The system update is ready. Version
-0.2.2 starts with the next restart.* No restart is forced, and the version before stays, for going back. What can hold it up, and what
-happens in which order: [system.md](system.md#how-an-update-happens). Fedora's packages are taken fresh for every release, so the download
-is usually more than the program that changed.
+puts the new version beside the running one. **Nobody is asked.** The person gets one notification from Hale Center, *The system update is
+ready. Version 0.2.3 starts with the next restart.* It stays until somebody answers it, and its button *Restart* opens Plasma's question
+before a restart (0.2.2 and older: without the button, and gone after a while). No restart is forced, and the version before stays, for going
+back. What can hold it up, and what happens in which order: [system.md](system.md#how-an-update-happens). Fedora's packages are taken fresh
+for every release, so the download is usually more than the program that changed.
 
 To have it at once: Hale Center, *Updates*, *Look for an update*, then *Download*. Now a person asks, so the approval screen comes; in the
 usual mode one holds Enter there. Then *Restart*. In a terminal: `hale status`, `hale update`.

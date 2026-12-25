@@ -105,7 +105,12 @@ The heaviest first. Each point ends with what has to be true before it is delete
    may hand the renewed key out by itself, as long as the old one counts; nobody knows yet. *Done when the renewed key is in
    `image/rootfs/etc/flatpak/remotes.d/flathub.flatpakrepo` and in `data/` of `installer`, and a service gives it once to the computers that
    have the old one: `flatpak remote-modify --system --gpg-import=FILE flathub`.*
-5. **Chapter 5 of the contract does not name `mark`**, by which the engine knows the disk that a person chose. *Done when it says what the
+5. **Beside another system, a newer shim of Fedora replaces that system's `EFI/Boot/bootx64.efi`**, which the installer had left alone.
+   Fedora's `bootloader-update.service` does it (`bootupctl update`). Windows goes on starting, because its own loader and its entry in the
+   firmware stay; what is lost is the way back on a computer that has forgotten its list of systems. Seen on 25 December 2026 with a shim that
+   only bootupd's notes called older. *Done when `image` keeps that file through the update, for example with a drop-in for the service that
+   puts it back when it is not Hale's, and the trial `beside` has seen it.*
+6. **Chapter 5 of the contract does not name `mark`**, by which the engine knows the disk that a person chose. *Done when it says what the
    README of `installer` says.*
 
 ## Only the owner can do

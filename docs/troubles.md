@@ -307,6 +307,7 @@ Then the system itself. An administrator reads the journal of the system without
     journalctl -b -t hale-guard                              # what the guard saw; it refuses nothing unless told to
     cat /run/hale/guard.json                                 # how the guard stands
     journalctl --user -b -u hale-session -u memo             # the desktop's service and Memo; also -u hale-design, -u hale-auth
+    journalctl --user -b -u hale-instructions                # what an update changed in the settings of the person
     journalctl --user -b -u plasma-plasmashell               # the panel; QML errors have the file and the line
     coredumpctl list                                         # programs that crashed; coredumpctl info PID
     journalctl -b -q -o cat _TRANSPORT=audit | grep 'avc:  denied'      # SELinux

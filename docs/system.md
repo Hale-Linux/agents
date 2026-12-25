@@ -152,6 +152,7 @@ new version and lays over it each file that differs between this computer's `/et
 | a setting of KDE in `theme/defaults/xdg` | yes | unless the person chose something else, or the look brings it (4) |
 | the same for people who have a design | yes | `hale-design refresh` at login; a field that they chose stays |
 | a value in `theme/lookandfeel/*/contents/defaults` | yes | at the next login, unless it is no longer the one Hale brought (4) |
+| an instruction of KDE for settings that people have already, `/usr/share/kconf_update/*.upd` | yes | once for each person, at the first login with it (5) |
 | the layout of the strip, `desktop/layout/layout-templates` | **no** | it is used once for each person and each new screen |
 | a ready design, `design/designs` | half | it is offered at once; whoever wears it has a copy, and keeps that until they choose it again |
 | `core/data/share/policy.json` | yes | except for keys in `/etc/hale/policy.json`; Hale writes only `mode` there |
@@ -173,6 +174,11 @@ new version and lays over it each file that differs between this computer's `/et
 4. When a look is put on, Plasma copies what it brings (colours, icons, pointer, window frames) into `~/.config/kdedefaults`, which wins
    over `/usr/share/hale/xdg`. Before each session `hale-mood looks` takes over there what an update has changed. It leaves alone what is
    not the value that Hale had brought (`~/.local/state/hale/look-values`).
+5. When a new version of Plasma or of a program needs other settings, it brings such an instruction. KDE finds new ones by the dates of the
+   files, and in an installed Hale everything below `/usr` is from 1970, so by itself it carries out none. `hale-instructions.service` of
+   `theme` compares their Ids with KDE's notes in `~/.config/kconf_updaterc` at each login and gives KDE the files that have new ones. What
+   0.2 to 0.2.2 had counts as done (`theme/cmd/hale-mood/first/kconf_updaterc`, a list that does not change any more), and for a new
+   account everything does.
 
 **Changed on every computer**, by the installer, the first start or systemd: `passwd`, `shadow`, `group`, `gshadow`, `subuid`, `subgid`,
 `hostname`, `locale.conf`, `vconsole.conf`, `localtime`, `machine-id`, `X11/xorg.conf.d/00-keyboard.conf`, `hale/xdg/knighttimerc`, often
@@ -189,6 +195,8 @@ new version and lays over it each file that differs between this computer's `/et
 4. **Something in a home folder**: never from an update, never as root. Only at login, as the person, and only what Hale wrote itself:
    * `hale-design refresh` knows what it wrote. A value that somebody has changed since then is not its own any more.
    * `hale-mood looks`: see (4).
+   * `hale-mood instructions`: see (5). It carries out an instruction of ours as well: a file in `/usr/share/kconf_update` with an Id that
+     nobody has seen yet, and `ScriptArguments=` before `Script=`. A correction needs a new Id.
    * `hale-field --mend` puts back missing parts of the strip. Whoever arranged a desktop without the strip keeps it.
    * Plasma runs each script in `/usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/` once per person (`hale-desktop.js` is
      ours). **A change of the layout for people who are there needs a script with a new name.**
@@ -227,6 +235,7 @@ For each person who is logged in:
 | `memo-agents.timer` | `memo-backend mcp follow` | memo-package | for a moment every minute: connects new agents such as Codex |
 | `hale-auth.service` | `hale-auth` | ui | always: password window for polkit, `sudo -A`, ssh |
 | `hale-mood.path`, `.service` | `hale-mood` | theme | at login and when the colours change; ends at once. `hale-mood looks` runs before the session, without a unit |
+| `hale-instructions.service` | `hale-mood instructions` | theme | once at login, after the window manager; the rest of Plasma waits for it, 10 seconds at most |
 | `hale-design.service` | `hale-design refresh` | design | once at login |
 | `hale-strip.service` | `hale-field --mend` | desktop | once at login |
 | `plasma-krunner.service` | `hale-field` | desktop | in the place of Plasma's search window: opens the field; leaves after a minute |
@@ -244,8 +253,8 @@ Without a unit, only while they are open: `hale`, `hale-center`, `hale-send`, `h
 **How a unit is switched on** (contract, chapter 2). With a line `enable …` in one of the two files `40-hale.preset` of `image`; such a unit
 can be switched off on a computer with `systemctl disable`. Only what belongs to something else is linked to it below `/usr/lib/systemd` by
 the part that brings it, and `systemctl mask` is all that stops it there: `hale-splash*.service` and `hale-boot-good.service` of `boot`,
-`hale-strip.service` of `desktop`, `hale-flatpak.service` of `theme`. `haled.socket` starts four with a line `Wants=`:
-`haled-approve.socket`, `hale-restore.service`, `hale-carry.service` and `hale-carry-now.path`.
+`hale-strip.service` of `desktop`, `hale-flatpak.service` and `hale-instructions.service` of `theme`. `haled.socket` starts four with a
+line `Wants=`: `haled-approve.socket`, `hale-restore.service`, `hale-carry.service` and `hale-carry-now.path`.
 
 **Every part must survive the absence of the others.** Without Memo the field still opens apps, without `haled` the desktop still works,
 without the guard the computer starts. Test it: stop the other side and look at yours.
@@ -379,7 +388,8 @@ The last two lines are on purpose: any program of the person can write a design,
 4. **The guard.** The login waits for it, 15 seconds at most.
 5. **Login.** `greetd` starts `hale-greeter`. *If it falls three times within 10 minutes, finds no display or shows nothing for 90 seconds*,
    `plasmalogin.service` takes over, KDE's login; if that fails, a login in text. Ctrl+Alt+F3 always has one.
-6. **Desktop.** Plasma with Hale's strip, field and sky. *If a part of the strip is missing*, `hale-strip.service` puts it back.
+6. **Desktop.** Plasma with Hale's strip, field and sky. After an update KDE's new instructions for the settings of the person come first,
+   10 seconds at most (`hale-instructions.service`). *If a part of the strip is missing*, `hale-strip.service` puts it back.
 7. **The person's services**: `hale-session`, `hale-auth`, `hale-mood`, `hale-design refresh`. *If `hale-auth` keeps falling*, KDE's
    password window takes its place (`hale-auth-spare.service`). *Without `hale-session`* the field still opens apps and the ring is off.
 8. **Memo**, 15 seconds after the login, if it was set up.
