@@ -10,14 +10,14 @@ and in the [releases](https://github.com/Hale-Linux/image/releases).
 
 | | |
 |---|---|
-| Version | **0.2.1 beta**, out since 24 December 2026, made of [versions.txt](https://github.com/Hale-Linux/image/blob/main/release/versions.txt) |
-| Channel | `ghcr.io/hale-linux/hale:45` for every computer; `hale:test` for nobody, today a trial that calls itself 0.2.2 |
-| How it gets out | through the release line in `image`. It has not brought out a version yet and its clock is switched off: [Open](#open), 1 |
+| Version | **0.2.2 beta**, out since 25 December 2026, made of [versions.txt](https://github.com/Hale-Linux/image/blob/main/release/versions.txt) |
+| Channel | `ghcr.io/hale-linux/hale:45` for every computer; `hale:test` for nobody, the last trial |
+| How it gets out | through the release line in `image`; its clock runs, so **a tag is a release**. 0.2.2 was the first that came out of it |
 | Base | Fedora bootc 45, Plasma 6.8 |
-| Memo | 5.3.0 and five commits more (`7276219c`). Its tag `v5.3.1` waits for the next release; `memo-package` on `main` is made for it |
-| Tags | every repository but `agents` has `v0.2.1` as its first version tag; tags such as `0.2` in `image` are the numbers of Hale itself |
-| Waiting for a tag | most of the repositories: `release/newest.sh --main release/versions.txt` in a clone of `image` lists them. `tooling` and `image` [have to be in the first release](docs/releases.md#where-this-stands) |
-| Medium | one for 0.2.1 is made, but the website does not offer it: `Download` in its `release.go` is empty. [What it lacks](docs/iso.md#where-this-stands). What came to `installer` and `iso` since waits for the next one |
+| Memo | 5.3.1 |
+| Tags | every repository but `agents` and the website has version tags, the first is `v0.2.1`; tags such as `0.2` in `image` are the numbers of Hale itself |
+| Waiting for a tag | `release/newest.sh --main release/versions.txt` in a clone of `image` lists it |
+| Medium | the large one of **0.2.2** is on the [website](https://hale-linux.github.io/#get). That of 0.2.1 stays in the storage, because [every release is tried with it](docs/iso.md#6-give-it-to-people) |
 
 ## Branches
 
@@ -25,17 +25,16 @@ and in the [releases](https://github.com/Hale-Linux/image/releases).
 |---|---|---|
 | `main` | every repository | what the next tag sends out |
 | `wip` | `core`, `design`, `desktop`, `center`, `memo-package` | widgets and free shapes, see below |
-| `second` | `core`, `boot`, `installer` | repairs, see below. Somebody was at work there on 25 December: do not push to it |
+| `second` | `boot` | a repair for the version after 0.2.2, see below. Somebody was at work there on 25 December: do not push to it |
 | `wip` | `apps`, `brand`, `installer`, `theme`, `ui` | nothing that `main` does not have |
 | `attack`, `release-0.2`, `screens`, `login`, `new-look` | `guard`, `hale`, `installer`, `ui`, `desktop` | old; all of it is on `main` |
 
 Tag only what is on `main`: the release line looks at tags and not at branches, so a tag on `wip` reaches everybody too. Do not merge `wip`
 into `main` without the owner. Repairs go to `main` and are then taken into `wip`, not the other way round.
 
-**`second`** goes to `main` when it is finished. `core`: computers look for a new version on every connection and say what stands in its
-way. `boot`: a start is good only when the login screen was really shown, and a session in Windows beside Hale is no failed start.
-`installer`: after a failure it takes the system of the medium. Then these follow: [when an update waits](docs/system.md#by-itself),
-[the black login screen](docs/troubles.md#a-computer-that-does-not-start), [what an old medium does](docs/iso.md#what-an-old-medium-does).
+**`second`** of `boot` goes to `main` before the next tag of `boot`: a start is good only when the login screen was really shown, and a session in
+Windows beside Hale is no failed start. Then [what the start menu does](docs/system.md#from-the-switch-to-the-desktop) and
+[the black login screen](docs/troubles.md#a-computer-that-does-not-start) have to say so.
 
 ## `wip`: widgets and free shapes
 
@@ -100,27 +99,18 @@ Tests read their neighbours, and `core` leaves its comparison with `design` out 
 
 The heaviest first. Each point ends with what has to be true before it is deleted here.
 
-1. **The release line has not brought out a version yet.** It is on `main` since the evening of 24 December. Three trials with what was on
-   `main` went through it, the last one with Memo 5.3.1 and `image` at `5ffdbed`
-   ([run](https://github.com/Hale-Linux/image/actions/runs/51683830742)). The medium of 0.2.1 installed this one, and an installed 0.2.1 took
-   it, in Hale Center and by itself ([run](https://github.com/Hale-Linux/image/actions/runs/51688451406)). Not run yet: what came to `main`
-   after that, and what happens only with the tag `45`, such as the issues, the second try and the lasting name of a version.
-   ***Clock* is switched off by hand, so a tag starts nothing.** *Done when the owner has let it be
-   [switched on](docs/releases.md#hold-the-line), a tag has reached `45` by itself, and the run of `try.yml` after it was green.* Then
-   [the chapter about it](docs/releases.md#where-this-stands) goes as well.
-2. **The pictures of the ready designs on the website** (`assets/looks/`, all but `menu.webp` and `panel.webp`) show the strip as it was
-   before 0.2.1. How they are made: *Build and test* in the README of `design`. *Done when the strip in them is the present one.*
-3. **Documents that are behind.** *Done when they say what is, in English and Turkish.*
-   * `docs/use.md` and `docs/faq.md` of `hale` do not say that *Previous version* in the boot menu counts for one start only, and what to do
-     then: [the steps](docs/troubles.md#a-computer-that-does-not-start).
-   * The pictures `installer-*.webp` and `login-screen.webp` there are older than these screens.
-4. **`wip`.** *Done when it is finished and released, or dropped. The owner decides which.*
-5. **Never tested:** a real computer; *Send* with a real phone; a sign-in to a real account up to its end; an installation beside a real
+1. **`wip`.** *Done when it is finished and released, or dropped. The owner decides which.*
+2. **Never tested:** a real computer; *Send* with a real phone; a sign-in to a real account up to its end; an installation beside a real
    Windows (only beside a disk that looks like one, `tooling/vm/windows-disk.sh`). There was no independent security review, and
    `hale-guard` only watches: its mode is `watch`. *Done, one by one, when somebody did it and wrote down on what.*
-6. **Memo's own way of updating** is built in and does nothing, because Memo comes with the image. *Done when the owner has said whether it
+3. **Memo's own way of updating** is built in and does nothing, because Memo comes with the image. *Done when the owner has said whether it
    stays, and if not, when it is out of every place in [this list](docs/memo.md#the-former-update-channel).*
-7. **Chapter 5 of the contract does not name `mark`**, by which the engine knows the disk that a person chose. *Done when it says what the
+4. **Flathub's key ends on 14 June 2027** (shown with the real key and a moved clock). Flatpak copies it when it first meets the shop and
+   never looks into `/etc/flatpak/remotes.d` again, so every computer that is installed by then keeps the old one, and gets no apps. Flathub
+   may hand the renewed key out by itself, as long as the old one counts; nobody knows yet. *Done when the renewed key is in
+   `image/rootfs/etc/flatpak/remotes.d/flathub.flatpakrepo` and in `data/` of `installer`, and a service gives it once to the computers that
+   have the old one: `flatpak remote-modify --system --gpg-import=FILE flathub`.*
+5. **Chapter 5 of the contract does not name `mark`**, by which the engine knows the disk that a person chose. *Done when it says what the
    README of `installer` says.*
 
 ## Only the owner can do
@@ -129,8 +119,7 @@ The heaviest first. Each point ends with what has to be true before it is delete
 * Keep the signing key, the keys of the storage and the accounts; change the settings of the organisation.
 * Decide about Memo's own repository.
 
-Waiting for a decision: points 1 (switching *Clock* on), 4 and 6 above; whether the branches that hold nothing are deleted; where the
-medium is offered for download.
+Waiting for a decision: points 1 and 3 above; whether the branches that hold nothing are deleted.
 
 ## Keeping this page
 

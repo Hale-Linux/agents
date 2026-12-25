@@ -76,8 +76,7 @@ They are in `tooling/colab` and expect the folders of [building](https://github.
 ## A tag, but no update
 
 *Clock* looks every ten minutes, and *Release* needs less than an hour:
-[from the tag to the registry](releases.md#from-the-tag-to-the-registry). Go through this list when nothing has begun after 20 minutes. On
-25 December 2026 point 6 is the reason: *Clock* is switched off by hand.
+[from the tag to the registry](releases.md#from-the-tag-to-the-registry). Go through this list when nothing has begun after 20 minutes.
 
 1. **Is it a release tag?** `git ls-remote --tags https://github.com/Hale-Linux/NAME` has to show `vN.N.N`. `v0.3` and `v0.3.0-test` do not
    count.
@@ -350,8 +349,8 @@ the boot menu comes by itself for 8 seconds. Otherwise it is hidden: press **Esc
 5. The repaired version comes by itself when the running one is newer than 0.2.1. **0.2 and 0.2.1 do not find it**, also after going back
    in Hale Center or cancelling an update: they go on offering the broken one. There: `sudo bootc upgrade`, then a restart.
 
-What is said here about 0.2 and 0.2.1 was read from their code and from commits `10ba8ef` and `805cf1b` of `core`, and not tried. The same
-for a person who asks:
+`sudo bootc upgrade` was tried with 0.2.1 in a virtual machine: after an update was cancelled, and after going back. What else is said here
+about 0.2 and 0.2.1 was read from their code and from commits `10ba8ef` and `805cf1b` of `core`. The same for a person who asks:
 
 > Switch the computer on and press Esc or F8 in the first second. Choose *Previous version*. Your files stay as they are. This choice counts
 > for one start only. To keep it, open Hale Center, *Updates*, and press *Stay with this version*. If that button is not there, open the

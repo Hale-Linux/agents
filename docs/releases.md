@@ -15,25 +15,6 @@ starts it with the next restart. Nobody is asked again on the way, so push a tag
 
 A commit without a tag reaches nobody. A new ISO is not needed.
 
-## Where this stands
-
-25 December 2026: **no Hale has come out of the line by itself yet.** 0.2 and 0.2.1 were published
-[by hand](#publish-an-image-that-was-built-elsewhere). The line was then made anew and is on `main` since the evening of 24 December. Three
-[trials](#a-trial-with-the-tag-test) with what was on `main` went through from the tests to `hale:test`. The medium of 0.2.1 installed the
-last one, and an installed 0.2.1 took it, in Hale Center and by itself. What happens only with the tag `45` has not run yet: *Write it
-down*, the issues, the second try, *Try* afterwards.
-
-***Clock* is switched off by hand**, so **a tag starts nothing today**. `gh workflow list -R Hale-Linux/image --all` shows whether that is
-still so (`disabled_manually`). Switching it on is the owner's decision: [Hold the line](#hold-the-line). What is missing and when this
-chapter goes: [HANDOFF.md](../HANDOFF.md#open), point 1.
-
-**The first release of the line has to bring the tags of `tooling` and `image` too**, whatever it is made for. The line takes its build
-scripts from the last tag of `tooling` and what goes into the system from the last tag of `image`. Both are `v0.2.1`, from before the line
-was made anew: without the fixed numbers of the service accounts, and with whatever compilers are the newest that day. Every trial ran with
-`main=true`, so nobody has tried the line with these old states. "Repair this one thing and release it" therefore means today: show the
-owner what else waits (`release/newest.sh --main release/versions.txt`), propose to release all of it, make a trial, and set all tags in one
-go. Memo's tag `v5.3.1` comes along by itself; the patches for it are on `main` of `memo-package`, which needs its tag for that.
-
 ## Two kinds of numbers
 
 **A repository** has its own number, as a tag `vMAJOR.MINOR.SMALL`. The numbers of different repositories have nothing to do with each
@@ -336,18 +317,10 @@ Only when GitHub cannot build and the release cannot wait. 0.2 and 0.2.1 came ou
    tell people the second step as well. Step by step, with what is different on 0.2 and 0.2.1:
    [troubles.md](troubles.md#a-computer-that-does-not-start).
 3. Repair forward: `git revert` the commit, `make check`, next tag. Do not wait for the clock: [start the line now](#start-the-line-now).
-4. Until that is out, more computers take the bad one every hour. The owner can [hold the line](#hold-the-line), so that nothing else is
-   built on top, and put the version before back into the registry, where its signature still is. Computers that have the bad one do not go
-   back by that, because an older image is never taken by itself, but the others stay where they are. There is no script for it, and it was
-   never tried:
-
-       skopeo copy --preserve-digests docker://ghcr.io/hale-linux/hale:0.2.2 docker://ghcr.io/hale-linux/hale:45
-
-   Every version that comes out of the line has such a lasting name. 0.2 and 0.2.1 have none, there it is `hale@sha256:…`: that of 0.2.1 is
-   `29f67db45d3db157a49c69005fc6b2961390c26773741437d526768b411344da`, that of 0.2 stands in [testing.md](testing.md#other-images). It needs a
-   token that may write packages of the organisation. People with the bad version can then take the older one with `hale update`: the
-   approval screen says that it is older, and asks for the password. (Hale Center of 0.2 and 0.2.1 calls it "a new version", later ones do
-   not offer it.)
+4. Until that is out, more computers take the bad one every hour, so be quick. The owner can [hold the line](#hold-the-line), so that
+   nothing else is built on top. **Never point `45` back to the version before.** Played through with the real `bootc`: a computer that has
+   seen the newer one and not fetched it yet goes on offering a version that is not there, fails every hour, and drops an update that
+   waited, until the next release. The way back for everybody is a higher number with the old content.
 5. Leave the release and its number in place. Say in its notes what was wrong.
 
 The worst case is a version that can no longer update itself. Then step 2 is all that is left, and every person has to do it. That is why

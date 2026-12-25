@@ -16,15 +16,15 @@ A small system on a USB stick that puts Hale on a disk. It is needed once per co
 
 25 December 2026:
 
-* **The website offers no medium yet.** It shows *Read how to install* in place of a button, because `Download` in its `release.go` is
-  empty. `Size` and `Sum` there belong to a large medium of 0.2.1 that is made already.
-* The place for downloads is a storage of the owner; that medium lies there, for tests. Its public address of the kind `*.r2.dev` is cut
-  now and then on lines in Turkey (4 of 12 connections on 25 December), so the download needs an address on a domain of its own as well.
-  **There is none yet.** Ask the owner; do not take one yourself.
+* **The website offers the large medium of 0.2.2.** It was tried from its public address: with and without internet, in Turkish and English,
+  and through its pages with an old BIOS, with UEFI and with Secure Boot.
+* It lies in a storage of the owner, with a public address of the kind `*.r2.dev`. On lines in Turkey that address is cut now and then (4 of 12
+  connections on 25 December); trying again helps. So the website knows a second one, `hale.memocpp.com`, and takes it as soon as it
+  answers. **It does not answer yet:** the owner has to join it to the storage.
 * The media of 0.2 and 0.2.1 were made without the part `memo-package-medium`. On them nobody can sign in to a subscription for Memo during
   the installation: the page is there and fails at once. After the first login it works. Since then `build-iso.sh` and `iso.sh` refuse such
   a medium, and the installer promises only what its medium can do.
-* Media are made by hand; no workflow does it. That an old one still installs the newest Hale is tried after each release by the workflow
+* Media are made by hand, with [one command](#making-one); no workflow does it. That an old one still installs the newest Hale is tried after each release by the workflow
   [*Try*](testing.md#on-github-try), with the large medium of 0.2.1.
 
 ## When a new one is needed
@@ -65,6 +65,10 @@ Everything else on them is the same. Both start from USB and CD, with UEFI, Secu
    *of the new system*.
 5. At the first start the **new** system reads what the **old** medium has left.
 
+When the newer system cannot be installed, the media after 0.2.1 take their own: at once when `bootc` failed, with *Try again* when a later
+step did. The person can also choose it in the summary. **The media of 0.2 and 0.2.1 give up** when the newer system was unpacked and fails
+after that; there only a start without internet helps. So the list below counts above all for them.
+
 | As old as the medium | As new as today, with internet |
 |---|---|
 | kernel, drivers and firmware while installing | the system with its kernel, Hale's programs, Memo, the settings |
@@ -88,7 +92,10 @@ answer.
 * **`/etc/hale/firstboot.json`**, which the medium writes and `hale-firstboot` reads (`core/internal/firstboot/plan.go`). Unknown fields are
   ignored. A missing or useless value is replaced: `look` by `night`, the host name by `hale`. But if a field has another *type*, or the
   name or the password hash cannot be used, **no account is made**, and the screen says "Install Hale again". So never turn a word into a
-  list. Another number in `version` is only noted and helps nobody.
+  list. Another number in `version` is only noted and helps nobody. `hale-firstboot.service` has to stay enabled; no test looks for that.
+* **The names of accounts.** A system account or group in the image must not have a name that a person could have chosen: then no account is
+  made. The list is `TAKEN` in `installer/crates/hale-install/src/check.rs`. The media of 0.2 and 0.2.1 do not see it, later ones refuse
+  such a system.
 * **`/usr/lib/memo/setup`**: the modes (`free`, `key`, `subscription`, `local`, `agents`, `later`) and the ids in `setup.json`. When a mode
   is gone, the installation goes on, but Memo is not set up. An id that is gone counts as not chosen, and the rest is kept (after 0.2.1).
 * **Programs that the medium calls in the new system**: `/usr/libexec/hale/hale-boot-menu prepare DIR LOCALE`,
@@ -96,10 +103,13 @@ answer.
   is only written to the log.
 * **The form of the image.** The medium unpacks it with the `skopeo`, `ostree` and `bootc` of the day it was made, and its own
   `/usr/lib/ostree/prepare-root.conf` says how the root is put together (composefs). Layers with another compression than zstd, or something
-  that only a newer `bootc` understands, can be too much for it. After such a change try the oldest medium.
+  that only a newer `bootc` understands, can be too much for it. So is a key other than `kargs` and `match-architectures` in
+  `/usr/lib/bootc/kargs.d/`. After such a change try the oldest medium.
+* **Flathub's address and key** in `/etc/flatpak/remotes.d/flathub.flatpakrepo`: media after 0.2.1 take them from there, older ones bring
+  their own. The key of today [ends on 14 June 2027](../HANDOFF.md#open).
 * **The files for starting**: `bootupd`, `EFI/fedora/` with `shimx64.efi`, `grubx64.efi` and `grub.cfg`, `/boot/grub2/grub.cfg`, the entries
   in `/boot/loader/entries`. The installer checks them at the end, and **the installation fails** when one is missing. Leave them to Fedora
-  and bootc.
+  and bootc. shim has to keep Microsoft's signature of 2011 beside the one of 2023, or older computers with Secure Boot do not start.
 * **The boot arguments**: the initramfs has to understand `rootflags=`, `rd.luks.name=…=hale-root`, `rd.luks.options=`,
   `rd.vconsole.keymap=` and `rd.locale.LANG=`. Otherwise an encrypted disk does not open, or its password is typed with the wrong keyboard.
 * **The places into which the medium writes**: `/etc/hale/firstboot.json`, networks in `/etc/NetworkManager/system-connections`,
@@ -113,7 +123,13 @@ installer needs an answer for a program that only a newer image has.
 
 ## Making one
 
-The steps make both kinds. Steps 1 to 4 run as root in the terminal of the build machine.
+**In one go**, after [Before](#before) and on [a new machine](#1-a-machine-and-the-sources):
+
+    git clone https://github.com/Hale-Linux/tooling /content/tooling && bash /content/tooling/colab/medium.sh
+
+It makes both kinds out of the published Hale, with `installer` and `iso` from `main`. That of 0.2.2 was made like this, in eight minutes.
+At the end it says twice `all checks passed`, and the sizes and sums. Then go on with [Try it](#5-try-it). Steps 1 to 4 are the same one by one,
+for when something fails or the image is not a published one. They run as root in the terminal of the build machine.
 
 ### Before
 
@@ -136,10 +152,9 @@ The release line builds the image like that with 16 GB; no medium was made that 
 use fixed paths below `/content` and install packages.
 
 **The machine is a session in the owner's Google account** and uses up computing time that the owner pays for, so ask first. How an agent
-gets into it is not settled. Either the owner opens a notebook and its terminal, or Google's program `colab` does it (`google-colab-cli`;
-`command -v colab` shows whether it is there): `colab new -s NAME --high-mem`, `colab ssh -s NAME -- COMMAND`, `colab exec -s NAME -f FILE`
-for Python, and for files `colab upload` and `colab download`, both `-s NAME FROM TO`. This was read from its help and not tried, nor was
-whether it carries the 2 GB of a medium.
+gets into it: the owner opens a notebook and its terminal, or Google's program `colab` does it (`google-colab-cli`; `command -v colab` shows whether
+it is there): `colab new -s NAME --high-mem`, `colab ssh -s NAME -- COMMAND`, and `colab stop -s NAME` at the end. `rsync` through that `ssh`
+carried 2 GB in both directions.
 
     mkdir -p /content/src && cd /content
     git clone https://github.com/Hale-Linux/image line
@@ -147,14 +162,6 @@ whether it carries the 2 GB of a medium.
     for name in iso installer; do git clone https://github.com/Hale-Linux/$name /content/src/$name; done
 
 `ls /content/src` then shows 17 folders. When `fetch.sh` stops, its last line says at which repository or patch.
-
-**As long as `versions.txt` names `tooling v0.2.1`, take `tooling` from `main`:**
-
-    rm -rf /content/src/tooling && git clone https://github.com/Hale-Linux/tooling /content/src/tooling
-
-The `build-iso.sh` of that tag puts on the medium only what is named behind it, and says nothing when nothing is: then the installer and the
-boot screen are missing. Better still, let a Hale come out of the release line first. Then the medium carries what is new and has a number
-that is not taken (`hale-0.2.1.iso` exists already), and this paragraph can go.
 
 ### 2. Compilers and parts
 
@@ -173,8 +180,7 @@ gets only what signing in needs; `parts.sh` puts that into `/content/parts/memo-
     skopeo copy --preserve-digests docker://ghcr.io/hale-linux/hale:45 oci:/content/out/oci:hale
     jq -r '.manifests[0].digest' /content/out/oci/index.json                   # the one that Sign and publish printed for this Hale
 
-The large medium then carries exactly what computers get, and it finds nothing newer until the next release. The media that exist were made
-differently, on the machine that had built the image, so test the first one of this kind with care.
+The large medium then carries exactly what computers get, and it finds nothing newer until the next release.
 
 **Or an image that you build**, only when you also publish this very image by hand:
 [releases.md](releases.md#publish-an-image-that-was-built-elsewhere). Built again from the same sources, an image has another digest and a

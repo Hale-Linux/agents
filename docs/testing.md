@@ -219,9 +219,9 @@ Looked at the pictures of the page in both languages, day and night. Tried with 
 
 ## Example: an installation
 
-**The medium** is `~/.cache/hale/iso/hale-full.iso` (large, carries the system) or `hale.iso` there (small, fetches it). The website offers
-none yet. The large one of 0.2.1 lies at the address that `image/.github/workflows/try.yml` has as the default of `medium`; fetch it with
-`curl -fL -o`. Others: ask the owner, or make one ([iso.md](iso.md)).
+**The medium** is `~/.cache/hale/iso/hale-full.iso` (large, carries the system) or `hale.iso` there (small, fetches it). The website
+offers the large one of the newest medium; that of 0.2.1 lies at the address that `image/.github/workflows/try.yml` has as the default of
+`medium`. Fetch them with `curl -fL -o`. A small one: ask the owner, or make one ([iso.md](iso.md)).
 
 **The plan** is what the pages of the installer would have asked:
 [contract, chapter 5](https://github.com/Hale-Linux/core/blob/main/CONTRACTS.md#5-installer). Two are ready, `vm/plans/tr.json` and
@@ -362,7 +362,8 @@ machine follows afterwards. The new image has to be made after the old one, beca
 
 * **C:** `source` is `docker://ghcr.io/hale-linux/hale:0.2.2`, or for versions without such a name `…/hale@sha256:…`: the run that published
   it has the digest in its log (`gh run view RUN -R Hale-Linux/image --log | grep 'published sha256'`). 0.2 is
-  `sha256:6a91c67ca408434198e40ac4af697736e5b455f1b646d9f1d51c751d817d7a9a`.
+  `sha256:6a91c67ca408434198e40ac4af697736e5b455f1b646d9f1d51c751d817d7a9a`, 0.2.1 is
+  `sha256:29f67db45d3db157a49c69005fc6b2961390c26773741437d526768b411344da`.
 
 The steps, in `tooling`. With the small medium they were not tried yet; they are read from the code.
 
