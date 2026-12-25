@@ -289,8 +289,8 @@ Only with the owner's word, and by the owner where keys are needed.
 
 Leave the file of the medium before in its place for a while: people are downloading it. How long, and where old media are kept for tests,
 is not decided. **That of 0.2.1 has to stay** as long as *Try* fetches it before every release: its address stands in
-`image/.github/workflows/try.yml`, as `MEDIUM`. **Without the file no Hale comes out any more:** the trial fails twice, and the issue names
-the step *The medium*. When nobody has that medium any more, put the oldest one there that people still have; it counts from `main` at once.
+`image/.github/workflows/try.yml`, as `MEDIUM`. When that name does not answer, the step asks the storage's own `*.r2.dev` address, so leave
+that one switched on. **Without the file no Hale comes out any more:** the trial fails twice, and the issue names the step *The medium*. When nobody has that medium any more, put the oldest one there that people still have; it counts from `main` at once.
 
 ### 7. Clean up
 
