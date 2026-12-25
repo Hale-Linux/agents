@@ -115,6 +115,14 @@ The heaviest first. Each point ends with what has to be true before it is delete
 7. **Two small ones in `ui`.** `hale-auth-spare.service` has no limit for its restarts: without a display it starts again every 3 seconds.
    And a language that somebody writes into `/etc/locale.conf` by hand in single quotes counts as English for the login and the approval
    screen. *Done when each has its repair and a test.*
+8. **The message about an update knows only its own session.** All of it is in `core/internal/session`; Hale Center always shows what is true.
+   * A download that takes the place of the waiting version and then fails leaves the old message where it is, usually for an hour. Its button
+     restarts into the version that runs already. The events do not show this; `bootc_status` does.
+   * What another person of the same computer fetches or goes back to is not in the events of this session, so the message keeps its old number.
+   * After a crash of `hale-session` it stands there without its button, and after a restart of `plasmashell` it is gone. Nothing renews it.
+   * A click opens a second Hale Center when one is open.
+
+   *Done, one by one, with a test in `update_test.go`.*
 
 ## Only the owner can do
 
