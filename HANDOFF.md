@@ -128,6 +128,10 @@ The heaviest first. Each point ends with what has to be true before it is delete
 ## Only the owner can do
 
 * Give the word for tags, images and media.
+* Give the website its own address, `hale.memocpp.com`. Until then it stays at `hale-linux.github.io`. In the DNS of `memocpp.com` at Cloudflare
+  it takes one record: `CNAME`, name `hale`, target `hale-linux.github.io`, *Proxy status* off. **Only after that** enter the name in the
+  repository `hale-linux.github.io` under *Settings, Pages, Custom domain*: from then on the old address leads to the new one, and without
+  the record nobody would reach the site. When GitHub has its certificate, switch on *Enforce HTTPS*.
 * Keep the signing key, the keys of the storage and the accounts; change the settings of the organisation.
 * Decide about Memo's own repository.
 

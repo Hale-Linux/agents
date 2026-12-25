@@ -18,9 +18,9 @@ A small system on a USB stick that puts Hale on a disk. It is needed once per co
 
 * **The website offers the large medium of 0.2.2.** It was tried from its public address: with and without internet, in Turkish and English,
   and through its pages with an old BIOS, with UEFI and with Secure Boot.
-* It lies in a storage of the owner, with a public address of the kind `*.r2.dev`. On lines in Turkey that address is cut now and then (4 of 12
-  connections on 25 December); trying again helps. So the website knows a second one, `hale.memocpp.com`, and takes it as soon as it
-  answers. **It does not answer yet:** the owner has to join it to the storage.
+* It lies in a storage of the owner, at `https://haledata.memocpp.com/`; the owner joined that name to it on 25 December. The storage also has
+  an address of the kind `*.r2.dev`. **Do not hand that one out:** lines in Turkey cut it often (8 of 12 connections that morning).
+  `hale.memocpp.com` is kept for the website: do not use it for files.
 * The media of 0.2 and 0.2.1 were made without the part `memo-package-medium`. On them nobody can sign in to a subscription for Memo during
   the installation: the page is there and fails at once. After the first login it works. Since then `build-iso.sh` and `iso.sh` refuse such
   a medium, and the installer promises only what its medium can do.
@@ -273,12 +273,11 @@ Only with the owner's word, and by the owner where keys are needed.
 1. The owner uploads the file to the storage. Its keys never go into a file that is committed, a log or the build machine. A medium never
    goes into a git repository or a GitHub release.
 2. Fetch it from the public address and compare the sum, before anybody is told:
-   `curl -fL -o check.iso https://ADDRESS/hale-0.2.2.iso && sha256sum check.iso`
+   `curl -fL -o check.iso https://haledata.memocpp.com/hale-0.2.2.iso && sha256sum check.iso`
 3. The website: `release.go` in the repository `hale-linux.github.io`. All pages take it from there.
 
        Version:  "0.2.2",                                      // shown until GitHub has named the newest one; Stage stays "beta" until the owner says otherwise
-       Download: "https://ADDRESS/hale-0.2.2.iso",             // the button Download Hale appears as soon as this is not empty
-       Own:      "",                                           // the same file under a second address; the page takes it when it answers
+       Download: "https://haledata.memocpp.com/hale-0.2.2.iso", // the button Download Hale appears as soon as this is not empty
        Size:     words{"1,97 GB", "1.97 GB"},                  // Turkish and English; a GB is 1,000,000,000 bytes
        Sum:      "64 hexadecimal digits",
 

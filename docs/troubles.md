@@ -37,6 +37,7 @@ is not loosened.
 | `colours written by hand: …` (`desktop`) | take the colour from `Look.qml`. If it is not there: [a new name](repositories.md#colours-sizes-durations) in `brand` |
 | `data/memo.json is not data/setup.json of ../memo-package any more` (`installer`) | the choices about Memo were changed there: `make choices`, look at the difference, commit it |
 | `center`, `apps` or `installer` do not see a change in `ui` | their `Cargo.lock` names one commit of `ui`: push `ui`, then `cargo update -p hale-ui` there |
+| `the assistant offers "design_widget_…", which is unknown here` (`core`) | the clone of Memo beside it has the patches of `wip`. That says nothing about a release: compare with the patches of `main`, [MEMO_SOURCE](repositories.md#core). The same with any other name is a real fault: Memo asks for what `haled` does not do |
 | ``Memo is not there, run `make build` first`` (`memo-package`) | do that. No other Memo may run on the machine |
 
 A test that fails only sometimes is a fault too: repeat it alone (`go test -run NAME -count 20 ./…`, `cargo test NAME`), and repair the
