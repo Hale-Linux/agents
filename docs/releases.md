@@ -229,10 +229,11 @@ Which step failed, what its words mean, and where the repair belongs: [troubles.
   elsewhere. When a repair takes longer, take that tag away, with the owner's word: `git push origin --delete v0.2.2`.
 * **Closing the issue** (`gh issue close ISSUE -R Hale-Linux/image`), when the cause was outside or the repair needed no tag. The next look
   builds the same tags again from the beginning, with the workflow as it is on `main` then.
-* **Repeating the job**, when only `publish` failed: `gh run rerun RUN --failed -R Hale-Linux/image`, within a week. The image lies in the
-  registry, and the notes are kept that long. For `update` and `sign` the finished image is needed, and that is kept for one day only. A first
-  trial that had failed is repeated too. A repeated run uses the workflow of its first try, so a repair of the workflow does not count. When
-  this or a newer Hale is out by then, or another run has taken the number, it refuses.
+* **Repeating the failed jobs**, `gh run rerun RUN --failed -R Hale-Linux/image`, within a week: when only `publish` failed, or when a trial
+  failed twice for a reason outside of Hale or in the scripts of `tooling` (those count from `main`, without a tag). The image that lies in
+  the registry is tried again, and nothing is built. For `update` and `sign` the finished image is needed, and that is kept for one day only.
+  A repeated run uses the workflow of its first try, so a repair of the workflow does not count. When this or a newer Hale is out by then, or
+  another run has taken the number, it refuses.
 
 **While *Clock* is held,** neither a new tag nor a closed issue starts anything: [start the line](#start-the-line-now) yourself, with the
 owner's word.

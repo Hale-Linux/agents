@@ -85,33 +85,50 @@ chapters 5 and 6 of [CONTRACTS.md](https://github.com/Hale-Linux/core/blob/main/
 grow.** New fields may come. Old ones keep their name, their type and their meaning, and where one is missing the first start has a sensible
 answer.
 
+What can be seen in the finished system is checked by `image/tests/media.sh` in every build that has all parts: the drivers and programs for
+the password of an encrypted disk, the keyboards for that password and for the login, the first start, the names of accounts, the kernel and
+the boot loaders at their places, the keys in `kargs.d`, composefs, `custom.cfg`, both signatures of shim, the key, and `bootupctl`,
+`setfiles`, `hale-boot-menu` and the setup of Memo as the installer calls them. When a line fails, repair the image and not the line. It
+cannot see the address, the time, the signature, the layers, the meaning of the fields in `firstboot.json`, or the end of Flathub's key.
+
 * **The address `ghcr.io/hale-linux/hale` and the tag `45`** are built into every installer. They stay for good, also with another Fedora.
 * **The signing key, and the place of the signature.** An old medium refuses an image that is signed in another way:
   [the signature](releases.md#the-signature).
 * **The time in the image** (`created`). An image without it, or with an older one, is not taken as newer.
 * **`/etc/hale/firstboot.json`**, which the medium writes and `hale-firstboot` reads (`core/internal/firstboot/plan.go`). Unknown fields are
-  ignored. A missing or useless value is replaced: `look` by `night`, the host name by `hale`. But if a field has another *type*, or the
-  name or the password hash cannot be used, **no account is made**, and the screen says "Install Hale again". So never turn a word into a
-  list. Another number in `version` is only noted and helps nobody. `hale-firstboot.service` has to stay enabled; no test looks for that.
+  ignored. A missing or useless value is replaced: `look` by `night`, the host name by `hale`, and an unknown keyboard by the usual one of
+  the language; then the person cannot type the password. But if a field has another *type*, or the name or the password hash cannot be used,
+  **no account is made**, and the screen says "Install Hale again". So never turn a word into a list. Another number in `version` is only
+  noted and helps nobody. `hale-firstboot.service` has to stay enabled.
 * **The names of accounts.** A system account or group in the image must not have a name that a person could have chosen: then no account is
   made. The list is `TAKEN` in `installer/crates/hale-install/src/check.rs`. The media of 0.2 and 0.2.1 do not see it, later ones refuse
-  such a system.
+  such a system. The list has been the same on all media, and `image/tests/media.sh` has a copy: a name that is not in it stops the build. One
+  that nobody would call himself can be added there; any other has to go.
 * **`/usr/lib/memo/setup`**: the modes (`free`, `key`, `subscription`, `local`, `agents`, `later`) and the ids in `setup.json`. When a mode
   is gone, the installation goes on, but Memo is not set up. An id that is gone counts as not chosen, and the rest is kept (after 0.2.1).
 * **Programs that the medium calls in the new system**: `/usr/libexec/hale/hale-boot-menu prepare DIR LOCALE`,
   `/usr/libexec/hale/hale-memo-update --root DIR`, `/usr/lib/memo/setup engine --data DIR`. They keep their names and arguments. A failure
-  is only written to the log.
+  is only written to the log. `hale-memo-update` may go, every medium does without it.
 * **The form of the image.** The medium unpacks it with the `skopeo`, `ostree` and `bootc` of the day it was made, and its own
   `/usr/lib/ostree/prepare-root.conf` says how the root is put together (composefs). Layers with another compression than zstd, or something
   that only a newer `bootc` understands, can be too much for it. So is a key other than `kargs` and `match-architectures` in
-  `/usr/lib/bootc/kargs.d/`. After such a change try the oldest medium.
+  `/usr/lib/bootc/kargs.d/`. After such a change try the oldest medium. The other way round, a medium with another `bootc` has to be tried
+  with an installation next to another system that fails after unpacking: what is left then must not hinder the second attempt.
 * **Flathub's address and key** in `/etc/flatpak/remotes.d/flathub.flatpakrepo`: media after 0.2.1 take them from there, older ones bring
-  their own. The key of today [ends on 14 June 2027](../HANDOFF.md#open).
+  their own. The file has to keep `Version=1` and a `GPGKey=` that can be read. The key of today [ends on 14 June 2027](../HANDOFF.md#open).
 * **The files for starting**: `bootupd`, `EFI/fedora/` with `shimx64.efi`, `grubx64.efi` and `grub.cfg`, `/boot/grub2/grub.cfg`, the entries
   in `/boot/loader/entries`. The installer checks them at the end, and **the installation fails** when one is missing. Leave them to Fedora
-  and bootc. shim has to keep Microsoft's signature of 2011 beside the one of 2023, or older computers with Secure Boot do not start.
+  and bootc. On an old BIOS the installer does not look for the boot loader itself: without `/usr/lib/bootupd/updates/BIOS.json` it would
+  report success, and the computer would not start.
+* **Both signatures of shim**, Microsoft's of 2011 and the one of 2023: with only the newer one, older computers with Secure Boot do not start,
+  and installed computers get a new shim as well. The certificate of 2011 ended in June 2026, so a coming shim of Fedora may lack it, and then
+  **every build stops** at *old and new computers accept shim with Secure Boot*, the weekly one included. The way out is tried and stands
+  beside that check: two lines at the end of `image/build/10-packages.sh` that stay with the last one that has both (16.1-7 on 25 December
+  2026), then a tag in `image`.
 * **The boot arguments**: the initramfs has to understand `rootflags=`, `rd.luks.name=…=hale-root`, `rd.luks.options=`,
-  `rd.vconsole.keymap=` and `rd.locale.LANG=`. Otherwise an encrypted disk does not open, or its password is typed with the wrong keyboard.
+  `rd.vconsole.keymap=`, `rd.locale.LANG=` and `plymouth.use-legacy-input`. Otherwise an encrypted disk does not open, or its password is
+  typed with the wrong keyboard. A keyboard that is added to `KEYBOARDS` in the installer's `places.rs` goes into `keyboards` in
+  `image/tests/media.sh`, too.
 * **The places into which the medium writes**: `/etc/hale/firstboot.json`, networks in `/etc/NetworkManager/system-connections`,
   `/etc/fstab`, `/var/home`, `/boot/grub2/custom.cfg`. The new system has to go on reading them, and `hale-firstboot.service` has to go on
   starting when its file is there.
@@ -220,7 +237,7 @@ In [test machines](testing.md#test-machines), on a computer with KVM and 4 GB of
     make -C tooling build && mkdir -p ~/.cache/hale/iso
     cp hale-0.2.2.iso ~/.cache/hale/iso/hale-full.iso && cp hale.iso ~/.cache/hale/iso/
 
-**Without the pages.** `plan.json` holds the answers of a person; `tooling/vm/plans/` has two. What each field allows, what the script prints
+**Without the pages.** `plan.json` holds the answers of a person; `tooling/vm/plans/` has four. What each field allows, what the script prints
 and how to look at the result: [an installation](testing.md#example-an-installation). A new medium has to pass these:
 
 | Try | How; each time with a new disk |
@@ -231,7 +248,8 @@ and how to look at the result: [an installation](testing.md#example-an-installat
 | an old BIOS | `-bios` at the end of the first command |
 | Secure Boot | `-secureboot` there; it needs a file once, and `hale-vm` says how to make it |
 | in English | with the plan `en.json` |
-| an encrypted disk | in the plan `"encrypt": true` and a `"passphrase"` of at least 8 characters |
+| an encrypted disk | with the plan `locked.json`; `test-update.sh` types the passphrase |
+| next to another system | `-p tooling/vm/windows-disk.sh` and the plan `beside.json`, with internet ([how](testing.md#example-an-installation)) |
 
 Each time log in, look at the desktop, and run [check-system.sh](testing.md#check-systemsh): it has to end with `all checks passed`.
 
@@ -271,9 +289,9 @@ Only with the owner's word, and by the owner where keys are needed.
 5. Tag `iso` and `installer` at the commits that were used, so that this medium can be made again. These tags start nothing.
 
 Leave the file of the medium before in its place for a while: people are downloading it. How long, and where old media are kept for tests,
-is not decided. **That of 0.2.1 has to stay** as long as *Try* fetches it before every release: its address stands twice in
-`image/.github/workflows/try.yml` (the default of `medium`, and `MEDIUM` below it). **Without the file no Hale comes out any more.** When nobody has that medium any more, put the oldest one there that people still have; it
-counts from `main` at once.
+is not decided. **That of 0.2.1 has to stay** as long as *Try* fetches it before every release: its address stands in
+`image/.github/workflows/try.yml`, as `MEDIUM`. **Without the file no Hale comes out any more:** the trial fails twice, and the issue names
+the step *The medium*. When nobody has that medium any more, put the oldest one there that people still have; it counts from `main` at once.
 
 ### 7. Clean up
 

@@ -93,11 +93,14 @@ what others brought along as a hard requirement, without asking rpm: nothing tha
    `image/tests/image.sh`, which runs in every build.
 4. **An account or a group of its own** stops the build at *the accounts of services have their fixed numbers*, which names it. Give it a
    line in `image/packages/accounts.txt` with the next lower number, such as `u greetd 970 "greetd daemon" /var/lib/greetd` (`g` for a
-   group alone). Never change or reuse a number: files on installed computers belong to numbers.
+   group alone). Never change or reuse a number: files on installed computers belong to numbers. The build also stops at *no account has a name
+   that a person may have chosen* when the media that are out there do not refuse that name:
+   [the names of accounts](iso.md#what-must-not-change-in-the-image).
 5. Its folders in `/var` are added by the build. `lint.sh: added to hale-var.conf` in the log names the lines; take them into
    `image/rootfs/usr/lib/tmpfiles.d/hale-var.conf`.
 6. What people download for it: build before and after, then `python3 tooling/colab/compare-images.py OLD NEW` with the two OCI folders.
-- Nothing holds a version: every build takes what Fedora has that day. A name in `prune.txt` that is not there any more is only reported.
+- Nothing holds a version: every build takes what Fedora has that day. The one exception would be [shim](iso.md#what-must-not-change-in-the-image),
+  on the day when Fedora's new one lacks a signature. A name in `prune.txt` that is not there any more is only reported.
 - **Test:** build the image, then an installation and an update. **Tag:** `image`. **Existing computers:** all of it comes and goes with
   the update. What a removed package has left in `/var` stays.
 

@@ -59,7 +59,8 @@ They are in `tooling/colab` and expect the folders of [building](https://github.
 | | `for tests only, without: …` | no fault: you named parts. Such an image is never published |
 | | stops while it installs packages | `/content/jobs/packages.log`: a mirror did not answer, or Fedora has no package of that name any more |
 | | `not there any more, take it out of prune.txt: X` | no fault: Fedora no longer brings X. Take the line out of `image/packages/prune.txt` |
-| | `FAIL …`, `N checks failed` | the line names the check: find it in `image/tests/image.sh`, and see what it wants |
+| | `FAIL …`, `N checks failed` | the line names the check: find it in `image/tests/image.sh` or `image/tests/media.sh`, and see what it wants |
+| | `FAIL  old and new computers accept shim with Secure Boot` | Fedora's new shim lacks one of Microsoft's signatures: [both signatures of shim](iso.md#what-must-not-change-in-the-image). At the end of `image/build/10-packages.sh` add `dnf downgrade shim-x64-16.1-7` and `bootupctl backend generate-update-metadata`, then a tag in `image` |
 | | `FAIL  the accounts of services …` with `NAME:NUMBER` | a package brought an account: [a line in `accounts.txt`](changes-system.md#add-or-remove-a-fedora-package) |
 | `prepare-base.sh` | `/content/ram/base is incomplete, remove it first` | an earlier run was stopped: remove that folder, run it again |
 | `base.sh` | `cannot read IMAGE` | a wrong name, or no network |
@@ -336,6 +337,9 @@ Then the system itself. An administrator reads the journal of the system without
 **After a black login screen the boot menu comes by itself** at the next start ([how it knows](system.md#from-the-switch-to-the-desktop)).
 **Up to 0.2.2 it does not**, and never after a black desktop: press Esc or F8. Whoever never hits the first second switches the computer off
 while the ring is there, and on again: after a start that was cut off the menu comes by itself.
+
+**After a session in another system** the menu of 0.2.1 and 0.2.2 says *Son açılış yarım kaldı* (*The last start did not finish*), although
+nothing is wrong. Hale starts by itself after a few seconds. The first version with a newer `boot` than v0.2.2 no longer says it.
 
 **This computer, or everybody?** The pictures of the last trial show the desktop in a virtual machine:
 `gh run list -R Hale-Linux/image -w release.yml -L 3`, then `gh run download RUN -R Hale-Linux/image -n try-update -D shots`. When all is well

@@ -216,7 +216,8 @@ Only what is special. The targets above are not repeated.
   `EFI_MODULES` is the folder `x86_64-efi` of the package grub2-efi-x64-modules, `ONLY=` picks tests, pictures are in `build/starts`. Needs
   QEMU, OVMF, grub-mkimage, xorriso, mtools, dosfstools, e2fsprogs. `make fonts MONO=` renews the fonts of the menu (grub-mkfont).
 - **Traps:** a mistake here leaves a computer that does not start. After a change to the menu: `make starts`. After one to the question for
-  the disk password: an installation with encryption (`tooling/vm/test-install.sh`). bootupd writes `/boot/grub2/grub.cfg` once, during the
+  the disk password: an installation with encryption (`tooling/vm/test-install.sh` with `vm/plans/locked.json`, then `test-update.sh`, or the
+  job `locked` of *Try*). bootupd writes `/boot/grub2/grub.cfg` once, during the
   installation, so `05_hale.cfg` and `30_uefi-firmware.cfg` reach new installations only; what may change belongs in `grub/hale.cfg`. Words
   are pictures, made from `internal/words`. The package plymouth-plugin-label has to stay in the image, or Plymouth crashes.
 
@@ -248,7 +249,7 @@ Only what is special. The targets above are not repeated.
 - **The release line:** `.github/workflows/` with *Clock*, *Release*, *Publish* and *Try*, and `release/`, where the first lines of each
   script say what it does. How it works: [releases.md](releases.md#from-the-tag-to-the-registry).
 - **Tests:** `tests/release.sh` tests the scripts in `release/` and runs anywhere. `tests/image.sh` runs inside the finished system while
-  `tooling/colab/build-image.sh` builds it. A whole build that reaches nobody: [testing.md](testing.md#4-the-image).
+  `tooling/colab/build-image.sh` builds it; its part `tests/media.sh` looks at what old media rely on. A whole build that reaches nobody: [testing.md](testing.md#4-the-image).
 - **Traps:** a later part replaces files of an earlier one, and of packages. Parts may write below `/usr` and `/etc` only. A preset for a
   unit that does not exist fails the build. `VERSION` in `rootfs/usr/lib/os-release` is raised by hand only for a larger step.
 

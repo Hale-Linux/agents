@@ -218,14 +218,14 @@ Looked at the pictures of the page in both languages, day and night. Tried with 
 ## Example: an installation
 
 **The medium** is `~/.cache/hale/iso/hale-full.iso` (large, carries the system) or `hale.iso` there (small, fetches it). The website
-offers the large one of the newest medium; that of 0.2.1 lies at the address that `image/.github/workflows/try.yml` has as the default of
-`medium`. Fetch them with `curl -fL -o`. A small one: ask the owner, or make one ([iso.md](iso.md)).
+offers the large one of the newest medium; that of 0.2.1 lies at the address that `image/.github/workflows/try.yml` has as `MEDIUM`. Fetch
+them with `curl -fL -o`. A small one: ask the owner, or make one ([iso.md](iso.md)).
 
 **The plan** is what the pages of the installer would have asked:
-[contract, chapter 5](https://github.com/Hale-Linux/core/blob/main/CONTRACTS.md#5-installer). Two are ready, `vm/plans/tr.json` and
-`vm/plans/en.json`: the whole disk, the person `deniz` with the password `hale1234`, no apps, and Memo only in the Turkish one, in the mode
-`free`. `beside.json` and `locked.json` are for a place next to another system and for an encrypted disk. For another one make a copy outside
-of the repositories and change what you need:
+[contract, chapter 5](https://github.com/Hale-Linux/core/blob/main/CONTRACTS.md#5-installer). Four are ready in `vm/plans`,
+all with the person `deniz`, the password `hale1234` and no apps: `tr.json` and `en.json` take the whole disk, `locked.json` encrypts it, and
+`beside.json` takes the free space next to another system. Only `tr.json` sets Memo up, in the mode `free`. For another one make a copy
+outside of the repositories and change what you need:
 
     jq '.apps = ["org.mozilla.firefox"] | .look = "night"' vm/plans/tr.json > ~/.cache/hale/plan.json
 
@@ -269,15 +269,18 @@ It gives up after 25 minutes. When a step fails it prints the error of the engin
 * The **large** medium asks the registry for a newer system, as the pages do, and says so in the second line: `newer`, `same`, or `unknown`
   when no answer came within 20 seconds. It installs the newer one, and with `-offline` the one it carries. The `image` of the plan is
   replaced.
-* The **small** medium installs the `source` of the plan, so it needs the network. In the two plans that is a `hale-registry` on this
+* The **small** medium installs the `source` of the plan, so it needs the network. In these plans that is a `hale-registry` on this
   computer; for the published system change the plan as in the [next example](#example-an-update).
 * Before the plan: `-n NAME` (otherwise `install`), `-m MiB`, `-d SIZE`, `-i ISO`, `-p SCRIPT`, and `-t TAG`, which the large medium asks
-  for and the computer then follows (otherwise `45`). After it, for the medium and for the installed disk: `-bios`, `-secureboot`,
-  `-offline`.
+  for and the computer then follows (otherwise `45`); `-f NEXT` when it is to follow another one from then on, so that its next update comes
+  from there. After the plan, for the medium and for the installed disk: `-bios`, `-secureboot`, `-offline`.
 * `-secureboot` needs firmware with keys. When that is missing, the error shows the command that makes it, once.
-* Beside another system: `-p vm/windows-disk.sh` lays out a disk that looks like one with Windows. Its parts are made by
-  `colab/windows-parts.sh`, on the build machine, belong into `~/.cache/hale/files/dual`, and are fetched from
-  `hale-registry -files ~/.cache/hale/files NAME=LAYOUT`.
+* Beside another system: `-p vm/windows-disk.sh` and the plan `vm/plans/beside.json`, with internet. The script lays out a disk that looks
+  like one with Windows. Its parts are made by `colab/windows-parts.sh`, on the build machine, belong into `~/.cache/hale/files/dual`, and are
+  fetched from `hale-registry -files ~/.cache/hale/files`. Call `test-update.sh` right after it: it starts that Windows from the boot menu,
+  and in the end it looks whether Windows is as it was.
+* On an encrypted disk: the plan `vm/plans/locked.json`. `test-update.sh` types its passphrase at every start, on the keys of a Turkish
+  keyboard.
 * To use the pages themselves, and what has to be tried with a new medium: [iso.md](iso.md#5-try-it).
 
 **Log in and look:**
@@ -305,7 +308,8 @@ case is an older large medium and the published version:
 
 It passed when it ends with `all checks passed`. **Look at the pictures in `shots` as well**, one for each step. `waited in vain for …`
 names what did not come, and the last picture shows the screen at that moment. If the wanted version runs already, it says so and only
-checks. With `-a` nobody looks for the update: the computer has to bring it by itself, and the script waits for that for half an hour.
+checks. With `-a` nobody looks for the update: the computer has to bring it by itself, and the script waits for that for half an hour. When
+the message about it has a button, as it does after 0.2.2, that is clicked; otherwise the restart comes from Hale Center.
 
 ### On GitHub: *Try*
 
@@ -320,11 +324,11 @@ that tag, signature included. Each job leaves its pictures in an artifact `try-J
 | Job | The medium installs | Then |
 |---|---|---|
 | `update` | what it carries, without internet, with Secure Boot | the new version is taken in Hale Center |
-| `alone` | the same | nobody looks for it: the computer has to find it, fetch it and tell the person. It looks 2 minutes after the start here, not 5 to 15 |
+| `alone` | the published version, with internet (with `tag=45` what it carries) | nobody looks for the new one: the computer has to find it, fetch it and tell the person, and a click on the button of that message restarts it. It looks 2 minutes after the start here, not 5 to 15 |
 | `newest` | the newest version, with internet, on an old BIOS | login and checks |
 | `pages` | the same through its pages, with the keyboard, Secure Boot, Firefox and Memo | login and checks |
-| `beside` | the same next to a disk that looks like one with Windows | the other system is started from the boot menu, and has to be as it was |
-| `locked` | the same on an encrypted disk | the password is typed at the start |
+| `beside` | the newest version, with internet, next to something that looks like Windows | that one is started from the boot menu, and Hale starts by itself again; login and checks. In the end the partitions of Windows, its files on the EFI partition and its entry in the firmware have to be what they were |
+| `locked` | the newest version, with internet, on an encrypted disk | the passphrase is typed on the keys of a Turkish keyboard; login and checks |
 | `english` | what it carries, without internet, in English | login and checks; only for the published version |
 
 While a medium carries the published version, `update` and `alone` have nothing to do and say so. With any other tag that is a failure.
